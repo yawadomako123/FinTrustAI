@@ -121,12 +121,16 @@ const RISK: Record<RiskBand, { label: string; cls: string; dot: string }> = {
 
 export function RiskBadge({ band }: { band: RiskBand }) {
   const r = RISK[band];
+<<<<<<< HEAD
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${r.cls}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${r.dot}`} aria-hidden />
       {r.label}
     </span>
   );
+=======
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${r.cls}`}>{r.label}</span>;
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
 }
 
 const SRC: Record<SourceType, string> = {

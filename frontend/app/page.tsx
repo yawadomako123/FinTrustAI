@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+<<<<<<< HEAD
 import { useState } from "react";
 import {
   Activity,
@@ -15,13 +16,17 @@ import {
   ShieldCheck,
   UserRoundSearch,
 } from "lucide-react";
+=======
+import { useEffect, useState } from "react";
+import { ArrowRight, Leaf, ShieldAlert, UserRoundSearch } from "lucide-react";
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
 import { useStream } from "@/components/stream-provider";
 import { ScoreStrip } from "@/components/score-strip";
 import { TransactionDrawer } from "@/components/transaction-drawer";
 import { Button, Card, Meter, Notice, PageHeader, RiskBadge, Stat } from "@/components/ui";
 import { compactMoney, pct, time, typeLabel } from "@/lib/format";
-import { COUNTRIES } from "@/lib/mock/findex";
-import { API_MODE } from "@/lib/api";
+import { API_MODE, api } from "@/lib/api";
+import type { CountryContext } from "@/lib/types";
 
 const MODULES = [
   {
@@ -51,6 +56,7 @@ const MODULES = [
 ] as const;
 
 export default function OverviewPage() {
+<<<<<<< HEAD
   const { txs, totals, profilesAssessed, businessesAssessed, running, setRunning, review, error } = useStream();
   const [countryIso, setCountryIso] = useState(COUNTRIES[0].iso3);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -63,6 +69,13 @@ export default function OverviewPage() {
   const normalShare = totals.analysed ? (totals.normal / totals.analysed) * 100 : 0;
   const reviewShare = totals.analysed ? (totals.review / totals.analysed) * 100 : 0;
   const highShare = totals.analysed ? (totals.high / totals.analysed) * 100 : 0;
+=======
+  const { txs, totals, profilesAssessed, businessesAssessed, thresholds } = useStream();
+  const alerts = txs.filter((t) => t.score.risk_band !== "normal").slice(0, 6);
+  const awaiting = txs.filter((t) => t.score.risk_band === "high" && !t.review).length;
+  const [country, setCountry] = useState<CountryContext | null>(null);
+  useEffect(() => { api.countries().then((cs) => setCountry(cs.find((c) => c.iso3 === "GHA") ?? cs[0] ?? null)).catch(() => setCountry(null)); }, []);
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
 
   return (
     <>
@@ -162,6 +175,7 @@ export default function OverviewPage() {
         />
       </div>
 
+<<<<<<< HEAD
       {/* Row 2: Telemetry Chart + Priority Alerts */}
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
         <Card
@@ -201,6 +215,16 @@ export default function OverviewPage() {
                 <div className="bg-bad transition-all" style={{ width: `${highShare}%` }} />
               </div>
             )}
+=======
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title="Live fraud scores" aside={<Link href="/monitor" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand">Open monitor <ArrowRight size={14} /></Link>}>
+          <p className="-mt-2 mb-3 text-[13px] text-muted">Last 48 transactions, newest on the right. Dashed lines mark the review ({pct(thresholds.review)}) and high-risk ({pct(thresholds.high)}) thresholds.</p>
+          <ScoreStrip txs={txs} height={200} thresholds={thresholds} />
+          <div className="mt-3 flex flex-wrap gap-4 text-[12.5px] text-muted">
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-ok" />Normal</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-warn" />Review</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-bad" />High risk</span>
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
           </div>
         </Card>
 
@@ -263,6 +287,7 @@ export default function OverviewPage() {
         </Card>
       </div>
 
+<<<<<<< HEAD
       {/* Row 3: Financial Inclusion Context + Challenge Modules */}
       <div className="mt-5 grid gap-5 lg:grid-cols-12">
         <Card
@@ -288,6 +313,11 @@ export default function OverviewPage() {
             </select>
           }
         >
+=======
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <Card title={country ? `Financial access context · ${country.name}` : "Financial access context"} aside={<Link href="/assess" className="text-[13px] font-medium text-brand">Compare countries</Link>}>
+          {!country ? <p className="text-[14px] text-muted">Loading Global Findex data…</p> : <>
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
           <ul className="space-y-3">
             {country.indicators.slice(0, 5).map((i) => (
               <li key={i.key}>
@@ -299,12 +329,17 @@ export default function OverviewPage() {
               </li>
             ))}
           </ul>
+<<<<<<< HEAD
           <div className="mt-4 flex items-center justify-between gap-2 border-t border-line/80 pt-3 text-[11.5px] text-muted">
             <span className="truncate">{country.source_note}</span>
             <Link href="/assess" className="shrink-0 font-medium text-brand hover:underline">
               Compare →
             </Link>
           </div>
+=======
+          <p className="mt-3 text-[12px] text-muted">{country.source_note}</p>
+          </>}
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
         </Card>
 
         <div className="grid gap-3.5 sm:grid-cols-3 lg:col-span-7">

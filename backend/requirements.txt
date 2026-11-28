@@ -3,7 +3,7 @@ pydantic>=2.7
 pandas>=2.2
 numpy>=1.26
 joblib>=1.4
-scikit-learn>=1.5
+scikit-learn==1.6.1  # must match the version the model was trained with (Kaggle)
 # needed to load an XGBoost model and to train (ml/):
 xgboost>=2.1
 # shap>=0.46

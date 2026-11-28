@@ -5,6 +5,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { api } from "@/lib/api";
 import type { ModelMetrics } from "@/lib/types";
 import { Card, Notice, PageHeader, Stat } from "@/components/ui";
+import { OtherModelsSection } from "@/components/other-models";
 import { pct } from "@/lib/format";
 
 export default function PerformancePage() {
@@ -116,6 +117,8 @@ export default function PerformancePage() {
           <ul className="mt-4 list-disc space-y-1.5 pl-5 text-[13.5px]">{m.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
         </Card>
       </div>
+
+      <OtherModelsSection />
     </>
   );
 }

@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, Check, Flag, PauseOctagon, ShieldAlert, X
 import type { ReviewDecision, ScoredTransaction } from "@/lib/types";
 import { money, pct, time, typeLabel } from "@/lib/format";
 import { Button, RiskBadge } from "./ui";
+import { useStream } from "./stream-provider";
 
 const ACTION = {
   allow: {
@@ -49,6 +50,7 @@ export function TransactionDrawer({
   onDecide: (id: string, d: ReviewDecision) => void;
 }) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const { thresholds } = useStream();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -112,6 +114,7 @@ export function TransactionDrawer({
               </div>
               <RiskBadge band={s.risk_band} />
             </div>
+<<<<<<< HEAD
 
             <div className="relative mt-4 h-2.5 rounded-full bg-bg ring-1 ring-inset ring-white/[0.06]">
               <div
@@ -128,6 +131,12 @@ export function TransactionDrawer({
                 style={{ left: "70%" }}
                 title="High-risk threshold (70%)"
               />
+=======
+            <div className="relative mt-3 h-2.5 rounded-full bg-panel-2">
+              <div className={`h-full rounded-full ${gaugeCls}`} style={{ width: `${s.probability * 100}%` }} />
+              <span className="absolute top-[-3px] h-4 w-px bg-warn" style={{ left: `${thresholds.review * 100}%` }} title="Review threshold" />
+              <span className="absolute top-[-3px] h-4 w-px bg-bad" style={{ left: `${thresholds.high * 100}%` }} title="High-risk threshold" />
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
             </div>
             <div className="mt-1.5 flex justify-between font-mono text-[10.5px] text-muted">
               <span>0%</span>
@@ -147,6 +156,7 @@ export function TransactionDrawer({
 
           {/* Explainability Factors */}
           <section>
+<<<<<<< HEAD
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <h3 className="text-[13.5px] font-semibold text-ink">Why it was scored this way</h3>
               <span className="rounded bg-panel-2 px-2 py-0.5 font-mono text-[11px] text-muted">
@@ -154,6 +164,39 @@ export function TransactionDrawer({
               </span>
             </div>
             <ul className="space-y-2.5 rounded-xl border border-line bg-panel-2/40 p-3.5">
+=======
+            <h3 className="mb-2 text-[14px] font-semibold">Transaction details</h3>
+            <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13.5px]">
+              <dt className="text-muted">Reference</dt><dd className="font-mono text-[12.5px]">{s.reference ?? tx.reference ?? "—"}</dd>
+              <dt className="text-muted">From</dt><dd><span className="font-mono text-[12.5px]">{tx.name_origin ?? "unknown"}</span></dd>
+              <dt className="text-muted">To</dt><dd><span className="font-mono text-[12.5px]">{tx.name_destination ?? "unknown"}</span></dd>
+              <dt className="text-muted">Channel</dt><dd className="capitalize">{tx.channel ?? "—"}</dd>
+              <dt className="text-muted">Device</dt><dd className="font-mono text-[12.5px]">{tx.device_id ?? "—"}</dd>
+              <dt className="text-muted">Location</dt><dd>{tx.location ?? "—"}</dd>
+            </dl>
+          </section>
+
+          {s.model_probability !== undefined && (
+            <section>
+              <h3 className="mb-2 text-[14px] font-semibold">Where the risk comes from</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-lg bg-panel-2 px-3 py-2.5">
+                  <div className="text-[12px] text-muted">ML model (this transaction)</div>
+                  <div className="tabular text-[20px] font-semibold">{pct(s.model_probability, 1)}</div>
+                </div>
+                <div className="rounded-lg bg-panel-2 px-3 py-2.5">
+                  <div className="text-[12px] text-muted">Behaviour (account history)</div>
+                  <div className="tabular text-[20px] font-semibold">{pct(s.behaviour_probability ?? 0, 1)}</div>
+                </div>
+              </div>
+              <p className="mt-1.5 text-[12px] text-muted">Combined so a scammer must fool both: each layer can only add risk.</p>
+            </section>
+          )}
+
+          <section>
+            <h3 className="mb-2 text-[14px] font-semibold">Why it was scored this way</h3>
+            <ul className="space-y-2.5">
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
               {s.reasons.map((r) => (
                 <li key={r.feature + r.label} className="flex gap-2.5">
                   {r.direction === "raises" ? (
@@ -162,6 +205,7 @@ export function TransactionDrawer({
                     <ArrowDownRight size={16} className="mt-0.5 shrink-0 text-ok" aria-label="lowers risk" />
                   )}
                   <div className="flex-1">
+<<<<<<< HEAD
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-[13.5px] text-ink">{r.label}</span>
                       <span className="tabular font-mono text-[11px] text-muted">{pct(r.weight, 0)}</span>
@@ -172,6 +216,13 @@ export function TransactionDrawer({
                         style={{ width: `${Math.max(6, r.weight * 100)}%` }}
                       />
                     </div>
+=======
+                    <div className="text-[14px]">
+                      {r.source === "behaviour" && <span className="mr-1.5 rounded bg-info-soft px-1.5 py-0.5 text-[10.5px] font-semibold uppercase text-info">behaviour</span>}
+                      {r.label}
+                    </div>
+                    <div className="mt-1 h-1.5 rounded-full bg-panel-2"><div className={`h-full rounded-full ${r.direction === "raises" ? "bg-bad/70" : "bg-ok/70"}`} style={{ width: `${Math.max(6, r.weight * 100)}%` }} /></div>
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
                   </div>
                 </li>
               ))}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+<<<<<<< HEAD
 import { useEffect, useState } from "react";
 import { Activity, BarChart3, Gauge, Leaf, Radio, ShieldCheck, UserRoundSearch, type LucideIcon } from "lucide-react";
 import { API_MODE, api } from "@/lib/api";
@@ -26,6 +27,19 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: L
     label: "Validation",
     items: [{ href: "/performance", label: "Model Performance", icon: BarChart3 }],
   },
+=======
+import { Activity, BarChart3, Gauge, Leaf, ShieldCheck, Swords, UserRoundSearch } from "lucide-react";
+import { API_MODE } from "@/lib/api";
+import { useStream } from "./stream-provider";
+
+export const NAV = [
+  { href: "/", label: "Overview", icon: Gauge },
+  { href: "/monitor", label: "Transaction Monitor", icon: Activity },
+  { href: "/assess", label: "Assess a Profile", icon: UserRoundSearch },
+  { href: "/business", label: "Business Efficiency", icon: Leaf },
+  { href: "/performance", label: "Model Performance", icon: BarChart3 },
+  { href: "/redteam", label: "Red Team", icon: Swords },
+>>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
 ];
 
 export const NAV = NAV_GROUPS.flatMap((g) => g.items);

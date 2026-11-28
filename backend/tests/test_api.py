@@ -97,7 +97,9 @@ def test_efficiency_assess(client):
     assert any("solar" in r["title"].lower() for r in body["recommendations"])
 
 
-def test_metrics_placeholder(client):
+def test_metrics_placeholder(client, tmp_path, monkeypatch):
+    from app.services import metrics
+    monkeypatch.setattr(metrics, "METRICS_FILE", tmp_path / "missing.json")
     m = client.get("/api/model/metrics").json()
     assert m["status"] == "placeholder"
     c = m["test"]["confusion"]
@@ -134,3 +136,64 @@ def test_trained_model_path(tmp_path, monkeypatch):
         body = c.post("/api/fraud/score", json=EMPTYING).json()
         assert body["model_version"] == "test-lr-1"
         assert 0 < body["probability"] < 1
+
+
+def test_metrics_trained_file_is_consistent(client):
+    """When a trained metrics.json is present, it is served as 'trained' and its numbers add up."""
+    from app.services import metrics
+    if not metrics.METRICS_FILE.exists():
+        pytest.skip("no trained metrics.json in backend/models")
+    m = client.get("/api/model/metrics").json()
+    assert m["status"] == "trained"
+    c = m["test"]["confusion"]
+    assert c["tp"] + c["fn"] + c["fp"] + c["tn"] == m["dataset"]["rows"]
+    assert abs(m["test"]["recall"] - c["tp"] / (c["tp"] + c["fn"])) < 1e-6
+
+
+def test_replay_missing_then_present(client, tmp_path, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "REPLAY_FILE", tmp_path / "none.json")
+    assert client.get("/api/replay").status_code == 404
+    f = tmp_path / "replay.json"
+    f.write_text(json.dumps({"note": "x", "transactions": [{**EMPTYING, "is_fraud": True}]}))
+    monkeypatch.setattr(main, "REPLAY_FILE", f)
+    body = client.get("/api/replay").json()
+    assert body["transactions"][0]["is_fraud"] is True
+
+
+def test_identity_fields_and_reference(client):
+    body = client.post("/api/fraud/score", json={**SHOP, "name_origin": "C-ID1", "name_destination": "M-ID2", "reference": "MOMO-123",
+                                                 "channel": "ussd", "device_id": "dev-1", "location": "Kumasi"}).json()
+    assert body["reference"] == "MOMO-123"
+    stored = client.get(f"/api/transactions/{body['transaction_id']}").json()["transaction"]
+    assert stored["location"] == "Kumasi" and stored["channel"] == "ussd"
+    assert client.post("/api/fraud/score", json={**SHOP, "channel": "carrier-pigeon"}).status_code == 422
+
+
+def test_behaviour_catches_split_theft(client):
+    """Each piece looks normal to the model; the behaviour layer sees the account being drained."""
+    bal, bands = 500_000.0, []
+    for i in range(4):
+        piece = 110_000.0
+        t = {"transaction_type": "TRANSFER", "amount": piece, "step": 14, "old_balance_origin": bal, "new_balance_origin": bal - piece,
+             "old_balance_destination": 1000 + i * piece, "new_balance_destination": 1000 + (i + 1) * piece,
+             "name_origin": "C-SPLITVICTIM", "name_destination": "C-SPLITMULE", "event_time": f"2026-11-20T14:{i * 5:02d}:00Z"}
+        bands.append(client.post("/api/fraud/score", json=t).json()["risk_band"])
+        bal -= piece
+    assert bands[0] == "normal" and bands[-1] != "normal"
+
+
+def test_redteam_runs_and_has_no_false_alarms(client, monkeypatch):
+    """The claim is about the trained model, so load it (restored after the test)."""
+    from pathlib import Path
+    from app.services import fraud
+    real = Path(__file__).resolve().parents[1] / "models"
+    if not (real / "model.joblib").exists():
+        pytest.skip("trained model not present")
+    monkeypatch.setattr(fraud, "MODEL_DIR", real)
+    monkeypatch.setattr(fraud, "_model", fraud._model)
+    fraud.load_model()
+    s = client.post("/api/redteam/run").json()["summary"]
+    assert s["attacks"] >= 5 and s["controls"] >= 3
+    assert s["engine_flagged"] >= s["model_flagged"]
+    assert s["engine_false_alarms"] == 0

@@ -1,0 +1,232 @@
+{
+ "dataset": "IBM AML (HI-Small_Trans.csv)",
+ "data_checks": {
+  "rows": 5078345,
+  "laundering_rows": 5177,
+  "laundering_rate": 0.0010194266045335635,
+  "accounts": 515088,
+  "time_range": [
+   "2022-09-01 00:00:00+00:00",
+   "2022-09-18 16:18:00+00:00"
+  ],
+  "payment_formats": {
+   "Cheque": 1864331,
+   "Credit Card": 1323324,
+   "ACH": 600797,
+   "Cash": 490891,
+   "Reinvestment": 481056,
+   "Wire": 171855,
+   "Bitcoin": 146091
+  },
+  "note": "laundering_by_format removed: it was computed on text values (bug, fixed in train_aml.py)."
+ },
+ "selected": "Random Forest (balanced)",
+ "threshold": 0.58,
+ "test_rows": 761639,
+ "test_laundering_rate": 0.0020495274007764834,
+ "test": {
+  "precision": 0.6865401987353207,
+  "recall": 0.4868673926969891,
+  "f1": 0.5697151424287856,
+  "fpr": 0.00045653209275890104,
+  "alerts": 1107,
+  "confusion": {
+   "tp": 760,
+   "fp": 347,
+   "fn": 801,
+   "tn": 759731
+  },
+  "pr_auc": 0.5292973394470032
+ },
+ "comparison": [
+  {
+   "name": "Dummy (always 'not fraud')",
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "pr_auc": 0.002
+  },
+  {
+   "name": "Logistic Regression (class-weighted)",
+   "precision": 0.0103,
+   "recall": 0.8712,
+   "f1": 0.0203,
+   "pr_auc": 0.0124
+  },
+  {
+   "name": "XGBoost (class-weighted)",
+   "precision": 0.0254,
+   "recall": 0.8008,
+   "f1": 0.0492,
+   "pr_auc": 0.445
+  },
+  {
+   "name": "Random Forest (balanced)",
+   "precision": 0.6865,
+   "recall": 0.4869,
+   "f1": 0.5697,
+   "pr_auc": 0.5293
+  }
+ ],
+ "threshold_curve": [
+  {
+   "threshold": 0.05,
+   "precision": 0.012587524011011871,
+   "recall": 0.9109545163356823,
+   "alerts": 112969,
+   "fp": 111547
+  },
+  {
+   "threshold": 0.1,
+   "precision": 0.023331875819851335,
+   "recall": 0.8545803971812941,
+   "alerts": 57175,
+   "fp": 55841
+  },
+  {
+   "threshold": 0.15,
+   "precision": 0.05679522497704316,
+   "recall": 0.7924407431133889,
+   "alerts": 21780,
+   "fp": 20543
+  },
+  {
+   "threshold": 0.2,
+   "precision": 0.12879298718813217,
+   "recall": 0.7341447789878283,
+   "alerts": 8898,
+   "fp": 7752
+  },
+  {
+   "threshold": 0.25,
+   "precision": 0.1983168679107208,
+   "recall": 0.6944266495836002,
+   "alerts": 5466,
+   "fp": 4382
+  },
+  {
+   "threshold": 0.3,
+   "precision": 0.2753309916238854,
+   "recall": 0.6527866752081999,
+   "alerts": 3701,
+   "fp": 2682
+  },
+  {
+   "threshold": 0.35,
+   "precision": 0.3559322033898305,
+   "recall": 0.6188340807174888,
+   "alerts": 2714,
+   "fp": 1748
+  },
+  {
+   "threshold": 0.4,
+   "precision": 0.44597249508840864,
+   "recall": 0.5816784112748238,
+   "alerts": 2036,
+   "fp": 1128
+  },
+  {
+   "threshold": 0.45,
+   "precision": 0.5266990291262136,
+   "recall": 0.5560538116591929,
+   "alerts": 1648,
+   "fp": 780
+  },
+  {
+   "threshold": 0.5,
+   "precision": 0.6055923473142016,
+   "recall": 0.5272261370916079,
+   "alerts": 1359,
+   "fp": 536
+  },
+  {
+   "threshold": 0.55,
+   "precision": 0.6599326599326599,
+   "recall": 0.5022421524663677,
+   "alerts": 1188,
+   "fp": 404
+  },
+  {
+   "threshold": 0.6,
+   "precision": 0.7072710103871577,
+   "recall": 0.4798206278026906,
+   "alerts": 1059,
+   "fp": 310
+  },
+  {
+   "threshold": 0.65,
+   "precision": 0.7489451476793249,
+   "recall": 0.4548366431774504,
+   "alerts": 948,
+   "fp": 238
+  },
+  {
+   "threshold": 0.7,
+   "precision": 0.7746144721233689,
+   "recall": 0.41832158872517616,
+   "alerts": 843,
+   "fp": 190
+  },
+  {
+   "threshold": 0.75,
+   "precision": 0.7988668555240793,
+   "recall": 0.3613068545803972,
+   "alerts": 706,
+   "fp": 142
+  },
+  {
+   "threshold": 0.8,
+   "precision": 0.8304,
+   "recall": 0.3324791800128123,
+   "alerts": 625,
+   "fp": 106
+  },
+  {
+   "threshold": 0.85,
+   "precision": 0.8473967684021544,
+   "recall": 0.3023702754644459,
+   "alerts": 557,
+   "fp": 85
+  },
+  {
+   "threshold": 0.9,
+   "precision": 0.8846960167714885,
+   "recall": 0.2703395259449071,
+   "alerts": 477,
+   "fp": 55
+  },
+  {
+   "threshold": 0.95,
+   "precision": 0.9171597633136095,
+   "recall": 0.1985906470211403,
+   "alerts": 338,
+   "fp": 28
+  }
+ ],
+ "feature_importance": {
+  "pair_prior": 0.2287275644538193,
+  "log_secs_since_s_prev_out": 0.14894587238501417,
+  "log_secs_since_s_last_in": 0.12454630310290986,
+  "s_out_prior": 0.07684529045527876,
+  "s_in_prior": 0.07308710405696711,
+  "s_distinct_receivers": 0.058680032712258495,
+  "r_distinct_senders": 0.05287917208889126,
+  "amount_vs_sender_mean": 0.05247754435681812,
+  "hour": 0.051144512926792396,
+  "r_in_prior": 0.04894274817021002,
+  "self_transfer": 0.03928760329095413,
+  "r_out_prior": 0.03566472346484967,
+  "r_is_new": 0.008771528535236724
+ },
+ "validation_pr_auc": {
+  "Dummy (always 'not fraud')": 0.0009977039681049794,
+  "Logistic Regression (class-weighted)": 0.008663454235580305,
+  "Random Forest (balanced)": 0.45164394050133155,
+  "XGBoost (class-weighted)": 0.4063652069315337
+ },
+ "limitations": [
+  "IBM AML is synthetic (generated by IBM's AMLworld simulator), designed to mimic laundering typologies.",
+  "Labels mark laundering, which overlaps with but is not the same as scams; it teaches network behaviour such as fan-in and pass-through.",
+  "Only account-history features are used, so the model transfers to our app; raw amounts and currencies are ignored."
+ ]
+}

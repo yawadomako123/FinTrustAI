@@ -45,8 +45,9 @@ and the metrics endpoint returns `status: "placeholder"`, which makes the UI sho
 **Training must use `build_features` from `app/services/features.py`** so the features at training
 time and at scoring time are identical.
 
-Real Global Findex data: write `backend/data/findex.json` (a list of `CountryContext` objects) and it
-replaces the illustrative values automatically.
+Global Findex data: `backend/data/findex.json` holds real World Bank Global Findex values. Refresh it with
+`python ml/src/fetch_findex.py` (World Bank data API, source 28, no key needed). If the file is missing,
+the API falls back to illustrative placeholder values marked as such.
 
 ## Data and privacy
 
