@@ -7,8 +7,15 @@ import { money, pct, typeLabel } from "@/lib/format";
 const FILL = { normal: "fill-ok/85", review: "fill-warn", high: "fill-bad" } as const;
 
 // Fraud probability of the most recent transactions, oldest on the left.
-<<<<<<< HEAD
-export function ScoreStrip({ txs, height = 210 }: { txs: ScoredTransaction[]; height?: number }) {
+export function ScoreStrip({
+  txs,
+  height = 210,
+  thresholds = { review: 0.3, high: 0.7 },
+}: {
+  txs: ScoredTransaction[];
+  height?: number;
+  thresholds?: { review: number; high: number };
+}) {
   const data = [...txs]
     .slice(0, 48)
     .reverse()
@@ -31,32 +38,22 @@ export function ScoreStrip({ txs, height = 210 }: { txs: ScoredTransaction[]; he
     );
   }
 
-=======
-export function ScoreStrip({ txs, height = 180, thresholds = { review: 0.3, high: 0.7 } }: { txs: ScoredTransaction[]; height?: number; thresholds?: { review: number; high: number } }) {
-  const data = [...txs].slice(0, 48).reverse().map((t) => ({ id: t.id, p: t.score.probability, band: t.score.risk_band, type: t.transaction_type }));
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
   return (
     <div style={{ height }} className="ops-grid w-full rounded-xl border border-line/70 bg-bg/50 px-2 pt-3 pb-1">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 2, left: -18 }} barCategoryGap={2}>
           <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="id" hide />
-<<<<<<< HEAD
           <YAxis
             domain={[0, 1]}
-            ticks={[0, 0.3, 0.7, 1]}
-            tickFormatter={(v) => `${v * 100}%`}
+            ticks={[0, thresholds.review, thresholds.high, 1]}
+            tickFormatter={(v) => `${Math.round(v * 100)}%`}
             tick={{ fontSize: 11, className: "fill-muted" }}
             axisLine={false}
             tickLine={false}
           />
-          <ReferenceLine y={0.7} stroke="var(--bad)" strokeOpacity={0.7} strokeDasharray="4 4" />
-          <ReferenceLine y={0.3} stroke="var(--warn)" strokeOpacity={0.7} strokeDasharray="4 4" />
-=======
-          <YAxis domain={[0, 1]} ticks={[0, thresholds.review, thresholds.high, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11, className: "fill-muted" }} axisLine={false} tickLine={false} />
-          <ReferenceLine y={thresholds.high} className="stroke-bad" strokeDasharray="3 3" />
-          <ReferenceLine y={thresholds.review} className="stroke-warn" strokeDasharray="3 3" />
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
+          <ReferenceLine y={thresholds.high} stroke="var(--bad)" strokeOpacity={0.7} strokeDasharray="4 4" />
+          <ReferenceLine y={thresholds.review} stroke="var(--warn)" strokeOpacity={0.7} strokeDasharray="4 4" />
           <Tooltip
             cursor={{ fill: "rgba(255,255,255,0.04)" }}
             content={({ active, payload }) => {

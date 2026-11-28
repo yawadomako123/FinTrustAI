@@ -16,16 +16,6 @@ const SPEEDS = { slow: 3000, normal: 1600, fast: 700, turbo: 150 } as const;
 export type Speed = keyof typeof SPEEDS;
 export type FeedMode = "simulated" | "replay";
 
-<<<<<<< HEAD
-interface Totals {
-  analysed: number;
-  high: number;
-  review: number;
-  normal: number;
-  volume: number;
-  flaggedVolume: number;
-}
-=======
 export interface Totals {
   analysed: number; high: number; review: number; normal: number; volume: number; flaggedVolume: number;
   // replay only: outcome of the HIGH-RISK decision against the true label (matches the evaluated threshold)
@@ -33,7 +23,6 @@ export interface Totals {
 }
 
 export interface ReplayState { status: "idle" | "loading" | "ready" | "done" | "error"; total: number; position: number; note: string; error?: string }
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
 
 interface StreamState {
   txs: ScoredTransaction[];
@@ -83,17 +72,8 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     const score = await api.scoreTransaction(input); // the true label is never sent to the model
     if (gen !== generation.current) throw new Error("stale");
     seq.current += 1;
-<<<<<<< HEAD
-    const tx: ScoredTransaction = {
-      ...input,
-      id: score.transaction_id ?? `TX-${String(100000 + seq.current)}`,
-      timestamp: at.toISOString(),
-      score,
-    };
-=======
     const tx: ScoredTransaction = { ...input, id: score.transaction_id ?? `TX-${String(100000 + seq.current)}`, timestamp: at.toISOString(), score, actual_fraud: actual };
     const high = score.risk_band === "high";
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
     setTxs((prev) => [tx, ...prev].slice(0, KEEP));
     setTotals((t) => ({
       analysed: t.analysed + 1,
@@ -111,32 +91,6 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     return tx;
   }, []);
 
-<<<<<<< HEAD
-  const backfill = useCallback(async () => {
-    if (!sim.current) sim.current = createSimulator(2026);
-    const now = Date.now();
-    try {
-      for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000));
-      setError(null);
-      setReady(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Scoring service unavailable");
-      setRunningState(false);
-    }
-  }, [add]);
-
-  // Backfill a short history on first load so no screen starts empty.
-  useEffect(() => {
-    if (sim.current) return;
-    void backfill();
-  }, [backfill]);
-
-  const setRunning = useCallback(
-    (v: boolean) => {
-      setRunningState(v);
-      if (v && !ready) {
-        void backfill();
-=======
   const reset = useCallback(() => {
     generation.current += 1;
     busy.current = false;
@@ -147,26 +101,44 @@ export function StreamProvider({ children }: { children: ReactNode }) {
 
   // The cut-offs come from the model actually loaded in the API (trained ones differ from the demo rules).
   useEffect(() => {
-    api.health().then((h) => setThresholds({ review: h.threshold_review, high: h.threshold_high })).catch(() => {});
+    api
+      .health()
+      .then((h) => setThresholds({ review: h.threshold_review, high: h.threshold_high }))
+      .catch(() => {});
   }, []);
+
+  const backfill = useCallback(async () => {
+    if (!sim.current) sim.current = createSimulator(2026);
+    const now = Date.now();
+    try {
+      for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000));
+      setError(null);
+      setReady(true);
+    } catch (e) {
+      if (e instanceof Error && e.message === "stale") {
+        setReady(true);
+        return;
+      }
+      setError(e instanceof Error ? e.message : "Scoring service unavailable");
+      setRunningState(false);
+    }
+  }, [add]);
 
   // Backfill a short simulated history on first load so no screen starts empty.
   useEffect(() => {
     if (sim.current) return;
-    sim.current = createSimulator(2026);
-    const now = Date.now();
-    (async () => {
-      try {
-        for (let i = 30; i > 0; i--) await add(sim.current!(), new Date(now - i * 4000));
-        setReady(true);
-      } catch (e) {
-        if (e instanceof Error && e.message === "stale") { setReady(true); return; }
-        setError(e instanceof Error ? e.message : "Scoring service unavailable");
-        setRunning(false);
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
+    void backfill();
+  }, [backfill]);
+
+  // Resuming after the API was offline retries the backfill.
+  const setRunning = useCallback(
+    (v: boolean) => {
+      setRunningState(v);
+      if (v && !ready && mode === "simulated") {
+        void backfill();
       }
     },
-    [ready, backfill],
+    [ready, backfill, mode],
   );
 
   const loadReplay = useCallback(async () => {
@@ -178,11 +150,11 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       replayRows.current = set.transactions;
       setReplay({ status: "ready", total: set.transactions.length, position: 0, note: set.note });
       setReady(true);
-      setRunning(true);
+      setRunningState(true);
     } catch (e) {
       replayRows.current = [];
       setReplay({ ...NO_REPLAY, status: "error", error: e instanceof Error ? e.message : "Could not load the replay set" });
-      setRunning(false);
+      setRunningState(false);
     }
   }, [reset]);
 
@@ -193,7 +165,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     sim.current = createSimulator(2026);
     setReplay(NO_REPLAY);
     setReady(true);
-    setRunning(true);
+    setRunningState(true);
   }, [loadReplay, reset]);
 
   const restart = useCallback(() => setMode(mode), [mode, setMode]);
@@ -205,19 +177,13 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       if (busy.current) return;
       busy.current = true;
       try {
-<<<<<<< HEAD
-        await add(sim.current());
-        setError(null);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Scoring service unavailable");
-        setRunningState(false);
-      } finally {
-        busy.current = false;
-      }
-=======
         if (mode === "replay") {
           const row = replayRows.current[replayIdx.current];
-          if (!row) { setReplay((r) => ({ ...r, status: "done" })); setRunning(false); return; }
+          if (!row) {
+            setReplay((r) => ({ ...r, status: "done" }));
+            setRunningState(false);
+            return;
+          }
           replayIdx.current += 1;
           const { is_fraud, ...input } = row;
           await add(input, new Date(), is_fraud);
@@ -229,10 +195,11 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (!(e instanceof Error && e.message === "stale")) {
           setError(e instanceof Error ? e.message : "Scoring service unavailable");
-          setRunning(false);
+          setRunningState(false);
         }
-      } finally { busy.current = false; }
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
+      } finally {
+        busy.current = false;
+      }
     }, SPEEDS[speed]);
     return () => clearInterval(id);
   }, [running, ready, speed, add, mode, replay.status]);
@@ -249,7 +216,6 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     else setBusinesses((n) => n + 1);
   }, []);
 
-<<<<<<< HEAD
   const value = useMemo<StreamState>(
     () => ({
       txs,
@@ -257,6 +223,10 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       running,
       speed,
       error,
+      mode,
+      replay,
+      setMode,
+      restart,
       setRunning,
       setSpeed,
       review,
@@ -264,15 +234,10 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       profilesAssessed,
       businessesAssessed,
       countAssessment,
+      thresholds,
     }),
-    [txs, totals, running, speed, error, setRunning, review, add, profilesAssessed, businessesAssessed, countAssessment],
+    [txs, totals, running, speed, error, mode, replay, setMode, restart, setRunning, review, add, profilesAssessed, businessesAssessed, countAssessment, thresholds],
   );
-=======
-  const value = useMemo<StreamState>(() => ({
-    txs, totals, running, speed, error, mode, replay, setMode, restart, setRunning, setSpeed, review, submit: (t) => add(t),
-    profilesAssessed, businessesAssessed, countAssessment, thresholds,
-  }), [txs, totals, running, speed, error, mode, replay, setMode, restart, review, add, profilesAssessed, businessesAssessed, countAssessment, thresholds]);
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

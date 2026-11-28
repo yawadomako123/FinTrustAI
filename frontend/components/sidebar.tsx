@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-<<<<<<< HEAD
 import { useEffect, useState } from "react";
-import { Activity, BarChart3, Gauge, Leaf, Radio, ShieldCheck, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Gauge, Leaf, Radio, ShieldCheck, Swords, UserRoundSearch, type LucideIcon } from "lucide-react";
 import { API_MODE, api } from "@/lib/api";
 import { useStream } from "./stream-provider";
 
@@ -25,21 +24,11 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: L
   },
   {
     label: "Validation",
-    items: [{ href: "/performance", label: "Model Performance", icon: BarChart3 }],
+    items: [
+      { href: "/performance", label: "Model Performance", icon: BarChart3 },
+      { href: "/redteam", label: "Red Team", icon: Swords },
+    ],
   },
-=======
-import { Activity, BarChart3, Gauge, Leaf, ShieldCheck, Swords, UserRoundSearch } from "lucide-react";
-import { API_MODE } from "@/lib/api";
-import { useStream } from "./stream-provider";
-
-export const NAV = [
-  { href: "/", label: "Overview", icon: Gauge },
-  { href: "/monitor", label: "Transaction Monitor", icon: Activity },
-  { href: "/assess", label: "Assess a Profile", icon: UserRoundSearch },
-  { href: "/business", label: "Business Efficiency", icon: Leaf },
-  { href: "/performance", label: "Model Performance", icon: BarChart3 },
-  { href: "/redteam", label: "Red Team", icon: Swords },
->>>>>>> 424dd416c6d5d00bc08831671fb1344826f3eace
 ];
 
 export const NAV = NAV_GROUPS.flatMap((g) => g.items);
@@ -90,7 +79,7 @@ export function Sidebar() {
 
       <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:gap-4 md:overflow-visible md:px-3.5 md:pb-0">
         {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="flex gap-1 md:flex-col md:gap-1">
+          <div key={group.label} className="flex shrink-0 gap-1 md:flex-col md:gap-1">
             <div className="hidden px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted/70 md:block">
               {group.label}
             </div>
