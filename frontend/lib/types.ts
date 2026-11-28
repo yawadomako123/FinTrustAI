@@ -190,3 +190,17 @@ export interface RedTeamRun {
     controls: number; model_false_alarms: number; engine_false_alarms: number;
   };
 }
+
+// ---------- Other models & benchmarks ----------
+export interface TestMetrics { precision: number; recall: number; f1: number; pr_auc: number; confusion: ConfusionMatrix }
+export interface OtherModels {
+  network: null | {
+    dataset: string; selected: string; threshold: number; test_rows: number; test_laundering_rate: number;
+    test: TestMetrics; comparison: ModelComparisonRow[]; limitations: string[];
+    top_features: [string, number][]; data: { rows: number; laundering_rows: number; accounts: number; time_range: [string, string] };
+    loaded_in_api: boolean;
+  };
+  benchmarks: null | Record<string, {
+    dataset: string; description: string; rows: number; fraud_rate: number; test_rows: number; selected: string; test: TestMetrics;
+  }>;
+}

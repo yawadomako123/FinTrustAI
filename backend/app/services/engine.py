@@ -39,7 +39,11 @@ def assess(t: TransactionInput, store: ProfileStore = STORE, record: bool = True
     flow = money_flow(t)
     nm = network.loaded()
     if nm and flow and t.transaction_type in OUTGOING:
-        network_p = network.predict(store.ledger.features(flow[0], flow[1], t.amount, at))
+        nf = store.ledger.features(flow[0], flow[1], t.amount, at)
+        # The network model judges HISTORY. With no history on either side it is guessing outside what it
+        # learned (measured: 86 of 99 firings on brand-new senders were genuine customers), so it stays silent.
+        if nf["s_out_prior"] + nf["s_in_prior"] >= 1 or nf["r_in_prior"] >= 2:
+            network_p = network.predict(nf)
         if network_p is not None and network_p >= nm.threshold_review:
             strong = network_p >= nm.threshold_high
             signals.append(Signal(rule="network_model", weight=0.85 if strong else 0.5,

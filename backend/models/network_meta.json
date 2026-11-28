@@ -1,0 +1,22 @@
+{
+  "version": "aml-network-2026-11-28",
+  "model": "Random Forest (balanced)",
+  "features": [
+    "s_out_prior",
+    "s_in_prior",
+    "s_distinct_receivers",
+    "r_in_prior",
+    "r_distinct_senders",
+    "r_out_prior",
+    "pair_prior",
+    "amount_vs_sender_mean",
+    "log_secs_since_s_prev_out",
+    "log_secs_since_s_last_in",
+    "hour",
+    "self_transfer",
+    "r_is_new"
+  ],
+  "dataset": "HI-Small_Trans.csv",
+  "threshold_review": 0.29,
+  "threshold_high": 0.58
+}

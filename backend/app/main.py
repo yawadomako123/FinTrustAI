@@ -134,6 +134,25 @@ def model_metrics():
     return get_metrics()
 
 
+REPORTS_DIR = Path(__file__).resolve().parents[2] / "ml" / "reports"
+
+
+@app.get("/api/model/other")
+def other_models():
+    """Network (IBM AML) model and the separate benchmark datasets, from the training reports."""
+    def load(name):
+        f = REPORTS_DIR / name
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    aml = load("aml_report.json")
+    network_summary = None
+    if aml:
+        network_summary = {k: aml[k] for k in ("dataset", "selected", "threshold", "test_rows", "test_laundering_rate", "test", "comparison", "limitations")}
+        network_summary["top_features"] = list(aml.get("feature_importance", {}).items())[:6]
+        network_summary["data"] = {k: aml["data_checks"].get(k) for k in ("rows", "laundering_rows", "accounts", "time_range")}
+        network_summary["loaded_in_api"] = network.loaded() is not None
+    return {"network": network_summary, "benchmarks": load("benchmarks.json")}
+
+
 REPLAY_FILE = Path(__file__).resolve().parents[1] / "data" / "paysim_replay.json"
 
 

@@ -1,6 +1,6 @@
 import type {
   AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
-  FraudScore, ModelMetrics, RedTeamRun, ReplaySet, ReviewDecision, TransactionInput,
+  FraudScore, ModelMetrics, OtherModels, RedTeamRun, ReplaySet, ReviewDecision, TransactionInput,
 } from "./types";
 import { scoreTransaction } from "./mock/scoring";
 import { assessAccess, assessEfficiency } from "./mock/assess";
@@ -46,5 +46,6 @@ export const api = {
     if (!BASE) return Promise.reject(new Error("The red-team suite runs inside the FinTrust API (set NEXT_PUBLIC_API_URL)."));
     return call<RedTeamRun>("/api/redteam/run", { method: "POST" });
   },
+  otherModels: () => (BASE ? call<OtherModels>("/api/model/other") : delay<OtherModels>({ network: null, benchmarks: null }, 100)),
   modelMetrics: () => (BASE ? call<ModelMetrics>("/api/model/metrics") : delay(PLACEHOLDER_METRICS, 200)),
 };

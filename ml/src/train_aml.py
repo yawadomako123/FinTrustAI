@@ -75,7 +75,7 @@ def main() -> None:
         "accounts": int(pd.concat([df["sender"], df["receiver"]]).nunique()),
         "time_range": [str(df["time"].min()), str(df["time"].max())],
         "payment_formats": raw["Payment Format"].value_counts().to_dict(),
-        "laundering_by_format": raw.groupby("Payment Format")["Is Laundering"].sum().to_dict(),
+        "laundering_by_format": {k: int(v) for k, v in pd.to_numeric(raw["Is Laundering"]).groupby(raw["Payment Format"]).sum().items()},
     }
     log(f"Rows {checks['rows']:,} | laundering {checks['laundering_rows']:,} ({checks['laundering_rate']:.4%}) | accounts {checks['accounts']:,}")
     log(f"Time range {checks['time_range']}")
