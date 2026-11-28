@@ -13,6 +13,7 @@ from typing import Any, Optional
 
 import pandas as pd
 
+from .fraud import single_thread
 from .network_features import NETWORK_FEATURES
 
 log = logging.getLogger("fintrust.network")
@@ -42,7 +43,7 @@ def load() -> Optional[NetworkModel]:
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     if meta.get("features") and meta["features"] != NETWORK_FEATURES:
         raise RuntimeError("network_model was trained on different features than the API builds; retrain it.")
-    _model = NetworkModel(joblib.load(path), str(meta.get("version", "network-model")),
+    _model = NetworkModel(single_thread(joblib.load(path)), str(meta.get("version", "network-model")),
                           float(meta.get("threshold_review", 0.25)), float(meta.get("threshold_high", 0.5)))
     log.info("Loaded network model %s", _model.version)
     return _model
