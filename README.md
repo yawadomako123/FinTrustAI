@@ -44,7 +44,7 @@ See [`backend/README.md`](backend/README.md) for how the trained model and Finde
 without code changes.
 
 **How to check the models yourself** (replay, red team, unseen-data test on Kaggle, automated tests):
-see [`docs/TESTING.md`](docs/TESTING.md).
+see [`docs/TESTING.md`](docs/TESTING.md). Latest results on unseen transactions: [`docs/RESULTS.md`](docs/RESULTS.md).
 
 ## Working together without merge conflicts
 

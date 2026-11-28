@@ -1,5 +1,7 @@
 # How to check FinTrust AI yourself
 
+Latest results: [RESULTS.md](RESULTS.md).
+
 Every number we quote can be reproduced. Pick the check that matches the question.
 
 | Question | How to check | Time | Needs installs? |
@@ -7,7 +9,7 @@ Every number we quote can be reproduced. Pick the check that matches the questio
 | Does the whole app work? | Run the API + web app, open each screen | 5 min | Yes (local) |
 | Does it catch real fraud it never saw? | **Replay mode** on the Transaction Monitor | 5 min | Yes (local) |
 | Can a scammer fool it? | **Red Team** page → *Run attack suite* | 1 min | Yes (local) |
-| How good are the models on unseen data? | Kaggle notebook `evaluate_unseen_on_kaggle.ipynb` | 15 min | **No** (Kaggle) |
+| How good are the models on unseen data? | Kaggle notebook `evaluate_unseen_on_kaggle.ipynb` | 25 min | **No** (Kaggle) |
 | Is the code correct? | `pytest` | 1 min | Yes (local) |
 | Score one transaction by hand | API docs page → `POST /api/fraud/score` | 2 min | Yes (local) |
 
