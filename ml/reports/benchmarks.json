@@ -1,0 +1,108 @@
+{
+  "creditcard": {
+    "dataset": "creditcard",
+    "description": "European card transactions (Sept 2013), real but PCA-anonymised",
+    "rows": 284807,
+    "fraud_rate": 0.001727485630620034,
+    "test_rows": 42721,
+    "selected": "Random Forest (balanced)",
+    "threshold": 0.33,
+    "test": {
+      "precision": 0.8297872340425532,
+      "recall": 0.75,
+      "f1": 0.7878787878787878,
+      "fpr": 0.00018748974665447983,
+      "alerts": 47,
+      "confusion": {
+        "tp": 39,
+        "fp": 8,
+        "fn": 13,
+        "tn": 42661
+      },
+      "pr_auc": 0.7734313078889955
+    },
+    "comparison": [
+      {
+        "name": "Dummy (always 'not fraud')",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "pr_auc": 0.0012
+      },
+      {
+        "name": "Logistic Regression (class-weighted)",
+        "precision": 0.0224,
+        "recall": 0.8654,
+        "f1": 0.0436,
+        "pr_auc": 0.7211
+      },
+      {
+        "name": "XGBoost (class-weighted)",
+        "precision": 0.8667,
+        "recall": 0.75,
+        "f1": 0.8041,
+        "pr_auc": 0.7651
+      },
+      {
+        "name": "Random Forest (balanced)",
+        "precision": 0.8298,
+        "recall": 0.75,
+        "f1": 0.7879,
+        "pr_auc": 0.7734
+      }
+    ]
+  },
+  "banksim": {
+    "dataset": "banksim",
+    "description": "Synthetic bank card payments (Spain), simulated from real aggregates",
+    "rows": 594643,
+    "fraud_rate": 0.012108105199254007,
+    "test_rows": 89093,
+    "selected": "XGBoost (class-weighted)",
+    "threshold": 0.95,
+    "test": {
+      "precision": 0.8632707774798928,
+      "recall": 0.6708333333333333,
+      "f1": 0.7549824150058617,
+      "fpr": 0.0011573417448628776,
+      "alerts": 746,
+      "confusion": {
+        "tp": 644,
+        "fp": 102,
+        "fn": 316,
+        "tn": 88031
+      },
+      "pr_auc": 0.8355425335716257
+    },
+    "comparison": [
+      {
+        "name": "Dummy (always 'not fraud')",
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "pr_auc": 0.0108
+      },
+      {
+        "name": "Logistic Regression (class-weighted)",
+        "precision": 0.6826,
+        "recall": 0.7302,
+        "f1": 0.7056,
+        "pr_auc": 0.7872
+      },
+      {
+        "name": "Random Forest (balanced)",
+        "precision": 0.9809,
+        "recall": 0.3208,
+        "f1": 0.4835,
+        "pr_auc": 0.8296
+      },
+      {
+        "name": "XGBoost (class-weighted)",
+        "precision": 0.8633,
+        "recall": 0.6708,
+        "f1": 0.755,
+        "pr_auc": 0.8355
+      }
+    ]
+  }
+}

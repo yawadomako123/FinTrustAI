@@ -42,6 +42,18 @@ export interface ScoredTransaction extends TransactionInput {
   timestamp: string;
   score: FraudScore;
   review?: { decision: ReviewDecision; at: string };
+  actual_fraud?: boolean; // replay mode only: the true label, used to mark the model right or wrong
+}
+
+export interface ReplayTransaction extends TransactionInput { is_fraud: boolean }
+
+export interface ReplaySet {
+  source: string;
+  note: string;
+  test_steps: [number, number];
+  test_fraud_rate: number;
+  sample_fraud_rate: number;
+  transactions: ReplayTransaction[];
 }
 
 // ---------- Financial access ----------

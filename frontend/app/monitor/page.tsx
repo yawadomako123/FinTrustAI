@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pause, Play } from "lucide-react";
-import { useStream, type Speed } from "@/components/stream-provider";
+import { Check, Pause, Play, X } from "lucide-react";
+import { useStream, type FeedMode, type Speed } from "@/components/stream-provider";
+import { ReplayScorecard } from "@/components/replay-scorecard";
 import { TransactionDrawer } from "@/components/transaction-drawer";
 import { ScoreForm } from "@/components/score-form";
 import { Button, Card, Notice, PageHeader, RiskBadge, Stat } from "@/components/ui";
@@ -15,13 +16,15 @@ const FILTERS = [
   { key: "review", label: "Review" },
   { key: "queue", label: "Needs decision" },
   { key: "decided", label: "Decided" },
+  { key: "mistakes", label: "Model mistakes" },
 ] as const;
 type FilterKey = (typeof FILTERS)[number]["key"];
 
 const DECISION_CLS = { cleared: "text-ok", held: "text-bad", escalated: "text-warn" };
 
 export default function MonitorPage() {
-  const { txs, totals, running, setRunning, speed, setSpeed, review, submit, error } = useStream();
+  const { txs, totals, running, setRunning, speed, setSpeed, review, submit, error, mode, setMode, replay, restart } = useStream();
+  const replaying = mode === "replay";
   const [filter, setFilter] = useState<FilterKey>("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const open = txs.find((t) => t.id === openId) ?? null;
@@ -31,6 +34,7 @@ export default function MonitorPage() {
     if (filter === "review") return t.score.risk_band === "review";
     if (filter === "queue") return t.score.risk_band !== "normal" && !t.review;
     if (filter === "decided") return !!t.review;
+    if (filter === "mistakes") return t.actual_fraud !== undefined && t.actual_fraud !== (t.score.risk_band === "high");
     return true;
   }).slice(0, 80), [txs, filter]);
 
@@ -40,12 +44,20 @@ export default function MonitorPage() {
     <>
       <PageHeader
         title="Transaction Monitor"
-        lead="A simulated mobile-money feed. Each transaction is scored as it arrives; open any row to see why it was flagged and what a reviewer should check."
+        lead={replaying
+          ? "Replaying real PaySim transactions from the held-out test period. The trained model scores each one live, and the true answer shows whether it got it right."
+          : "A simulated mobile-money feed. Each transaction is scored as it arrives; open any row to see why it was flagged and what a reviewer should check."}
         actions={
           <>
+            <div role="radiogroup" aria-label="Feed" className="flex rounded-lg border border-line bg-panel p-0.5">
+              {([["simulated", "Simulated feed"], ["replay", "Replay real test data"]] as [FeedMode, string][]).map(([m, label]) => (
+                <button key={m} role="radio" aria-checked={mode === m} onClick={() => mode !== m && setMode(m)}
+                  className={`min-h-9 rounded-md px-3 text-[13.5px] font-medium ${mode === m ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>{label}</button>
+              ))}
+            </div>
             <label className="sr-only" htmlFor="speed">Stream speed</label>
             <select id="speed" value={speed} onChange={(e) => setSpeed(e.target.value as Speed)} className="min-h-10 rounded-lg border border-line bg-panel px-2.5 text-[14px]">
-              <option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option>
+              <option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option><option value="turbo">Turbo</option>
             </select>
             <Button variant={running ? "outline" : "primary"} onClick={() => setRunning(!running)}>
               {running ? <><Pause size={16} aria-hidden />Pause stream</> : <><Play size={16} aria-hidden />Resume stream</>}
@@ -54,6 +66,8 @@ export default function MonitorPage() {
         }
       />
       {error && <div className="mb-4"><Notice tone="warn">The scoring service did not respond ({error}). The stream is paused; resume it to try again.</Notice></div>}
+
+      {replaying && <div className="mb-5"><ReplayScorecard totals={totals} replay={replay} onRestart={restart} /></div>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Scored" value={totals.analysed.toLocaleString()} sub={<span className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${running ? "animate-pulse bg-ok" : "bg-muted"}`} />{running ? "Live" : "Paused"}</span>} />
@@ -83,6 +97,7 @@ export default function MonitorPage() {
                     <th className="px-2 py-2 text-right font-medium">Amount</th>
                     <th className="px-2 py-2 font-medium">Fraud score</th>
                     <th className="px-2 py-2 font-medium">Status</th>
+                    {replaying && <th className="px-2 py-2 font-medium">Truth</th>}
                     <th className="px-5 py-2 font-medium">Decision</th>
                   </tr>
                 </thead>
@@ -100,6 +115,7 @@ export default function MonitorPage() {
                         </div>
                       </td>
                       <td className="px-2"><RiskBadge band={t.score.risk_band} /></td>
+                      {replaying && <td className="px-2"><Truth tx={t} /></td>}
                       <td className="px-5 text-[12.5px]">{t.review ? <span className={`font-semibold capitalize ${DECISION_CLS[t.review.decision]}`}>{t.review.decision}</span> : t.score.risk_band === "normal" ? <span className="text-muted">—</span> : <span className="text-muted">Open to review</span>}</td>
                     </tr>
                   ))}
@@ -117,5 +133,18 @@ export default function MonitorPage() {
 
       <TransactionDrawer tx={open} onClose={() => setOpenId(null)} onDecide={(id, d) => review(id, d)} />
     </>
+  );
+}
+
+// Replay only: the true label, and whether the model's high-risk decision matched it.
+function Truth({ tx }: { tx: ScoredTransaction }) {
+  if (tx.actual_fraud === undefined) return <span className="text-muted">—</span>;
+  const right = tx.actual_fraud === (tx.score.risk_band === "high");
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[12.5px] font-semibold ${right ? "text-ok" : "text-bad"}`}
+      title={right ? "Model was right" : "Model was wrong"}>
+      {right ? <Check size={14} aria-label="right" /> : <X size={14} aria-label="wrong" />}
+      {tx.actual_fraud ? "Fraud" : "Genuine"}
+    </span>
   );
 }

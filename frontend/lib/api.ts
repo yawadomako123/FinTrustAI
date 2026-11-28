@@ -1,6 +1,6 @@
 import type {
   AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
-  FraudScore, ModelMetrics, ReviewDecision, TransactionInput,
+  FraudScore, ModelMetrics, ReplaySet, ReviewDecision, TransactionInput,
 } from "./types";
 import { scoreTransaction } from "./mock/scoring";
 import { assessAccess, assessEfficiency } from "./mock/assess";
@@ -36,5 +36,9 @@ export const api = {
   assessEfficiency: (i: EfficiencyInput) => (BASE ? call<EfficiencyAssessment>("/api/business/efficiency-assess", post(i)) : delay(assessEfficiency(i), 400)),
   reviewTransaction: (id: string, decision: ReviewDecision) =>
     BASE ? call<unknown>(`/api/transactions/${encodeURIComponent(id)}/review`, post({ decision })) : delay(null, 50),
+  replay: () => {
+    if (!BASE) return Promise.reject(new Error("Replay needs the FinTrust API (set NEXT_PUBLIC_API_URL) because it scores real data with the trained model."));
+    return call<ReplaySet>("/api/replay");
+  },
   modelMetrics: () => (BASE ? call<ModelMetrics>("/api/model/metrics") : delay(PLACEHOLDER_METRICS, 200)),
 };

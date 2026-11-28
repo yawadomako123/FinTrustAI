@@ -1,0 +1,23 @@
+{
+  "version": "paysim-2026-11-28",
+  "model": "Random Forest (balanced)",
+  "features": [
+    "amount",
+    "hour",
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "errorBalanceOrig",
+    "errorBalanceDest",
+    "origEmptied",
+    "destNoChange",
+    "type_PAYMENT",
+    "type_TRANSFER",
+    "type_CASH_OUT",
+    "type_CASH_IN",
+    "type_DEBIT"
+  ],
+  "threshold_review": 0.46,
+  "threshold_high": 0.91
+}

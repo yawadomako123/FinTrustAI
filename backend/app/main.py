@@ -5,9 +5,11 @@ Docs: http://localhost:8000/docs
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Query
@@ -115,3 +117,15 @@ def efficiency_assess(i: EfficiencyInput):
 @app.get("/api/model/metrics")
 def model_metrics():
     return get_metrics()
+
+
+REPLAY_FILE = Path(__file__).resolve().parents[1] / "data" / "paysim_replay.json"
+
+
+@app.get("/api/replay")
+def replay_set():
+    """Real held-out PaySim test transactions WITH their true labels, for the Monitor's replay mode.
+    The labels are for scoring the model's answers on screen; they are never sent to the model."""
+    if not REPLAY_FILE.exists():
+        raise HTTPException(404, "No replay sample yet. Run ml/notebooks/make_replay_on_kaggle.ipynb and put paysim_replay.json in backend/data/.")
+    return json.loads(REPLAY_FILE.read_text(encoding="utf-8"))

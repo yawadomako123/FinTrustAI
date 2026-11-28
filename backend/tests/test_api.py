@@ -97,7 +97,9 @@ def test_efficiency_assess(client):
     assert any("solar" in r["title"].lower() for r in body["recommendations"])
 
 
-def test_metrics_placeholder(client):
+def test_metrics_placeholder(client, tmp_path, monkeypatch):
+    from app.services import metrics
+    monkeypatch.setattr(metrics, "METRICS_FILE", tmp_path / "missing.json")
     m = client.get("/api/model/metrics").json()
     assert m["status"] == "placeholder"
     c = m["test"]["confusion"]
@@ -134,3 +136,26 @@ def test_trained_model_path(tmp_path, monkeypatch):
         body = c.post("/api/fraud/score", json=EMPTYING).json()
         assert body["model_version"] == "test-lr-1"
         assert 0 < body["probability"] < 1
+
+
+def test_metrics_trained_file_is_consistent(client):
+    """When a trained metrics.json is present, it is served as 'trained' and its numbers add up."""
+    from app.services import metrics
+    if not metrics.METRICS_FILE.exists():
+        pytest.skip("no trained metrics.json in backend/models")
+    m = client.get("/api/model/metrics").json()
+    assert m["status"] == "trained"
+    c = m["test"]["confusion"]
+    assert c["tp"] + c["fn"] + c["fp"] + c["tn"] == m["dataset"]["rows"]
+    assert abs(m["test"]["recall"] - c["tp"] / (c["tp"] + c["fn"])) < 1e-6
+
+
+def test_replay_missing_then_present(client, tmp_path, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "REPLAY_FILE", tmp_path / "none.json")
+    assert client.get("/api/replay").status_code == 404
+    f = tmp_path / "replay.json"
+    f.write_text(json.dumps({"note": "x", "transactions": [{**EMPTYING, "is_fraud": True}]}))
+    monkeypatch.setattr(main, "REPLAY_FILE", f)
+    body = client.get("/api/replay").json()
+    assert body["transactions"][0]["is_fraud"] is True

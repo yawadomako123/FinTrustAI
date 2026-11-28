@@ -16,8 +16,10 @@ ml/data/raw/
 *.csv
 *.zip
 
-# trained model binaries (share via release or drive, not git)
+# trained model binaries: only the served model is committed
 backend/models/*.joblib
+# the trained model the API serves (3.7 MB) is committed so teammates get it
+!backend/models/model.joblib
 
 # local planning files
 FinTrust_AI_Team_Plan.pdf
@@ -28,3 +30,6 @@ team-board.html
 Thumbs.db
 .vscode/
 .idea/
+
+# replay sample (real PaySim rows) — regenerate with ml/notebooks/make_replay_on_kaggle.ipynb
+backend/data/paysim_replay.json
