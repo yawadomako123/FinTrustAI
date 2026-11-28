@@ -32,5 +32,3 @@ Thumbs.db
 .vscode/
 .idea/
 
-# replay sample (real PaySim rows) — regenerate with ml/notebooks/make_replay_on_kaggle.ipynb
-backend/data/paysim_replay.json

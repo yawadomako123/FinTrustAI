@@ -1,6 +1,6 @@
 # How to check FinTrust AI yourself
 
-Latest results: [RESULTS.md](RESULTS.md).
+Latest results: [RESULTS.md](RESULTS.md). Demo script: [DEMO.md](DEMO.md). Put it online: [DEPLOY.md](DEPLOY.md).
 
 Every number we quote can be reproduced. Pick the check that matches the question.
 
@@ -34,8 +34,8 @@ http://localhost:8000/api/health should show `"model_loaded": true` and a `netwo
 
 ## 2. Replay real, unseen transactions (Transaction Monitor)
 
-Needs `backend/data/paysim_replay.json` (not in git, because it is real dataset rows).
-Make it in about 1 minute with `ml/notebooks/make_replay_on_kaggle.ipynb` (attach `ealaxi/paysim1`, Run All,
+Uses `backend/data/paysim_replay.json` (2,000 held-out PaySim rows, included in the repo). To make a
+fresh one, run `ml/notebooks/make_replay_on_kaggle.ipynb` on Kaggle (attach `ealaxi/paysim1`, Run All,
 download `paysim_replay.json`, put it in `backend/data/`, restart the API).
 
 Then go to **Transaction Monitor → Replay real test data → speed Turbo**. Each transaction shows

@@ -47,7 +47,10 @@ app = FastAPI(
 )
 
 origins = [o.strip() for o in os.environ.get("FINTRUST_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+# Optional pattern for hosted front ends whose address changes per deploy (e.g. https://.*\.vercel\.app).
+origin_regex = os.environ.get("FINTRUST_CORS_REGEX") or None
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_origin_regex=origin_regex,
+                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 
 @app.get("/api/health")
