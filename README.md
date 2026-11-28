@@ -43,6 +43,9 @@ so frontend and design work doesn't need the API running.
 See [`backend/README.md`](backend/README.md) for how the trained model and Findex data plug in
 without code changes.
 
+**How to check the models yourself** (replay, red team, unseen-data test on Kaggle, automated tests):
+see [`docs/TESTING.md`](docs/TESTING.md).
+
 ## Working together without merge conflicts
 
 - Claim a job on the team task board before you start, and only edit the files listed on your job.
