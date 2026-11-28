@@ -13,8 +13,14 @@ export interface TransactionInput {
   new_balance_origin: number;
   old_balance_destination: number;
   new_balance_destination: number;
-  name_origin?: string;
-  name_destination?: string;
+  name_origin?: string; // sender account ID
+  name_destination?: string; // recipient account ID
+  // identity & context (optional; enables the behaviour checks)
+  reference?: string; // provider's transaction reference
+  channel?: "app" | "ussd" | "agent" | "web" | "api";
+  device_id?: string;
+  location?: string;
+  event_time?: string; // ISO time; defaults to now
 }
 
 export interface ScoreReason {
@@ -22,11 +28,18 @@ export interface ScoreReason {
   label: string; // plain-language explanation
   direction: "raises" | "lowers";
   weight: number; // relative contribution, 0-1
+  source?: "model" | "behaviour";
 }
+
+export interface Signal { rule: string; label: string; weight: number }
 
 export interface FraudScore {
   transaction_id?: string; // assigned by the backend when it stores the scored transaction
-  probability: number; // 0-1
+  reference?: string;
+  probability: number; // 0-1, all layers combined
+  model_probability?: number; // ML model alone
+  behaviour_probability?: number; // behaviour rules alone
+  signals?: Signal[];
   risk_band: RiskBand;
   recommended_action: RecommendedAction;
   reasons: ScoreReason[];
@@ -90,7 +103,8 @@ export interface CountryIndicator {
   key: string;
   label: string;
   value: number; // percent of adults (15+)
-  regional_average?: number;
+  regional_average?: number | null;
+  year?: number; // survey year (real Findex data)
 }
 
 export interface CountryContext {
@@ -155,4 +169,24 @@ export interface ModelMetrics {
   comparison: ModelComparisonRow[];
   threshold_curve: ThresholdPoint[];
   limitations: string[];
+}
+
+// ---------- Red team ----------
+export interface RedTeamResult {
+  key: string;
+  attack: boolean;
+  title: string;
+  how: string;
+  transactions: number;
+  model: { probability: number; band: RiskBand };
+  engine: { probability: number; band: RiskBand };
+  signals: Signal[];
+}
+
+export interface RedTeamRun {
+  results: RedTeamResult[];
+  summary: {
+    attacks: number; model_caught: number; model_flagged: number; engine_caught: number; engine_flagged: number;
+    controls: number; model_false_alarms: number; engine_false_alarms: number;
+  };
 }

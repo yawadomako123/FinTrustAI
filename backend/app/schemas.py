@@ -1,6 +1,7 @@
 """API contract. Mirrors frontend/lib/types.ts — change both together."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
@@ -18,8 +19,14 @@ class TransactionInput(BaseModel):
     new_balance_origin: float = Field(ge=0, le=1e11)
     old_balance_destination: float = Field(ge=0, le=1e11)
     new_balance_destination: float = Field(ge=0, le=1e11)
-    name_origin: Optional[str] = Field(default=None, max_length=40)
-    name_destination: Optional[str] = Field(default=None, max_length=40)
+    name_origin: Optional[str] = Field(default=None, max_length=40, description="Sender account ID")
+    name_destination: Optional[str] = Field(default=None, max_length=40, description="Recipient account ID")
+    # --- transaction identity & context (optional; enables behaviour checks) ---
+    reference: Optional[str] = Field(default=None, max_length=64, description="Provider's transaction reference ID")
+    channel: Optional[Literal["app", "ussd", "agent", "web", "api"]] = None
+    device_id: Optional[str] = Field(default=None, max_length=64, description="Device fingerprint / handset ID")
+    location: Optional[str] = Field(default=None, max_length=60, description="Where the transaction was made (city or region)")
+    event_time: Optional[datetime] = Field(default=None, description="When it happened; defaults to now")
 
 
 class ScoreReason(BaseModel):
@@ -27,11 +34,24 @@ class ScoreReason(BaseModel):
     label: str
     direction: Literal["raises", "lowers"]
     weight: float
+    source: Literal["model", "behaviour"] = "model"
+
+
+class Signal(BaseModel):
+    """A behaviour rule that fired, with the evidence behind it."""
+    rule: str
+    label: str
+    weight: float  # this rule's own risk contribution, 0-1
 
 
 class FraudScore(BaseModel):
     transaction_id: Optional[str] = None
-    probability: float
+    reference: Optional[str] = None
+    probability: float  # final risk from all layers combined
+    model_probability: Optional[float] = None  # ML model alone
+    behaviour_probability: Optional[float] = None  # behaviour rules alone
+    network_probability: Optional[float] = None  # network (AML) model alone, if loaded
+    signals: list[Signal] = Field(default_factory=list)
     risk_band: RiskBand
     recommended_action: Literal["allow", "review", "hold"]
     reasons: list[ScoreReason]
@@ -89,6 +109,7 @@ class CountryIndicator(BaseModel):
     label: str
     value: float
     regional_average: Optional[float] = None
+    year: Optional[int] = None  # survey year of this value (Findex data only)
 
 
 class CountryContext(BaseModel):

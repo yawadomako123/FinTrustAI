@@ -35,9 +35,10 @@ so frontend and design work doesn't need the API running.
 ## Current status
 
 - All five screens work end to end.
-- Fraud scores come from a **placeholder rule set** until the PaySim model is trained.
-- Model Performance shows **placeholder metrics** with a warning banner.
-- Country figures are **illustrative** until real Global Findex data is loaded.
+- Fraud scores come from the **trained PaySim model** (`backend/models/`, trained on Kaggle).
+- Model Performance shows the **real evaluation results** from the held-out test set.
+- Transaction Monitor has a **replay mode** that streams real unseen PaySim test transactions and marks each decision right or wrong.
+- Country figures are **real World Bank Global Findex data** (15 countries, mostly the 2024 survey), fetched by `ml/src/fetch_findex.py`.
 
 See [`backend/README.md`](backend/README.md) for how the trained model and Findex data plug in
 without code changes.

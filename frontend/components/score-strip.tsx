@@ -7,16 +7,16 @@ import { pct, typeLabel } from "@/lib/format";
 const FILL = { normal: "fill-ok", review: "fill-warn", high: "fill-bad" } as const;
 
 // Fraud probability of the most recent transactions, oldest on the left.
-export function ScoreStrip({ txs, height = 180 }: { txs: ScoredTransaction[]; height?: number }) {
+export function ScoreStrip({ txs, height = 180, thresholds = { review: 0.3, high: 0.7 } }: { txs: ScoredTransaction[]; height?: number; thresholds?: { review: number; high: number } }) {
   const data = [...txs].slice(0, 48).reverse().map((t) => ({ id: t.id, p: t.score.probability, band: t.score.risk_band, type: t.transaction_type }));
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 6, right: 4, bottom: 0, left: -18 }} barCategoryGap={2}>
           <XAxis dataKey="id" hide />
-          <YAxis domain={[0, 1]} ticks={[0, 0.3, 0.7, 1]} tickFormatter={(v) => `${v * 100}%`} tick={{ fontSize: 11, className: "fill-muted" }} axisLine={false} tickLine={false} />
-          <ReferenceLine y={0.7} className="stroke-bad" strokeDasharray="3 3" />
-          <ReferenceLine y={0.3} className="stroke-warn" strokeDasharray="3 3" />
+          <YAxis domain={[0, 1]} ticks={[0, thresholds.review, thresholds.high, 1]} tickFormatter={(v) => `${Math.round(v * 100)}%`} tick={{ fontSize: 11, className: "fill-muted" }} axisLine={false} tickLine={false} />
+          <ReferenceLine y={thresholds.high} className="stroke-bad" strokeDasharray="3 3" />
+          <ReferenceLine y={thresholds.review} className="stroke-warn" strokeDasharray="3 3" />
           <Tooltip
             cursor={{ className: "fill-panel-2" }}
             content={({ active, payload }) => {

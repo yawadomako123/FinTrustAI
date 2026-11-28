@@ -159,3 +159,41 @@ def test_replay_missing_then_present(client, tmp_path, monkeypatch):
     monkeypatch.setattr(main, "REPLAY_FILE", f)
     body = client.get("/api/replay").json()
     assert body["transactions"][0]["is_fraud"] is True
+
+
+def test_identity_fields_and_reference(client):
+    body = client.post("/api/fraud/score", json={**SHOP, "name_origin": "C-ID1", "name_destination": "M-ID2", "reference": "MOMO-123",
+                                                 "channel": "ussd", "device_id": "dev-1", "location": "Kumasi"}).json()
+    assert body["reference"] == "MOMO-123"
+    stored = client.get(f"/api/transactions/{body['transaction_id']}").json()["transaction"]
+    assert stored["location"] == "Kumasi" and stored["channel"] == "ussd"
+    assert client.post("/api/fraud/score", json={**SHOP, "channel": "carrier-pigeon"}).status_code == 422
+
+
+def test_behaviour_catches_split_theft(client):
+    """Each piece looks normal to the model; the behaviour layer sees the account being drained."""
+    bal, bands = 500_000.0, []
+    for i in range(4):
+        piece = 110_000.0
+        t = {"transaction_type": "TRANSFER", "amount": piece, "step": 14, "old_balance_origin": bal, "new_balance_origin": bal - piece,
+             "old_balance_destination": 1000 + i * piece, "new_balance_destination": 1000 + (i + 1) * piece,
+             "name_origin": "C-SPLITVICTIM", "name_destination": "C-SPLITMULE", "event_time": f"2026-11-20T14:{i * 5:02d}:00Z"}
+        bands.append(client.post("/api/fraud/score", json=t).json()["risk_band"])
+        bal -= piece
+    assert bands[0] == "normal" and bands[-1] != "normal"
+
+
+def test_redteam_runs_and_has_no_false_alarms(client, monkeypatch):
+    """The claim is about the trained model, so load it (restored after the test)."""
+    from pathlib import Path
+    from app.services import fraud
+    real = Path(__file__).resolve().parents[1] / "models"
+    if not (real / "model.joblib").exists():
+        pytest.skip("trained model not present")
+    monkeypatch.setattr(fraud, "MODEL_DIR", real)
+    monkeypatch.setattr(fraud, "_model", fraud._model)
+    fraud.load_model()
+    s = client.post("/api/redteam/run").json()["summary"]
+    assert s["attacks"] >= 5 and s["controls"] >= 3
+    assert s["engine_flagged"] >= s["model_flagged"]
+    assert s["engine_false_alarms"] == 0

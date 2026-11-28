@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BarChart3, Gauge, Leaf, ShieldCheck, UserRoundSearch } from "lucide-react";
+import { Activity, BarChart3, Gauge, Leaf, ShieldCheck, Swords, UserRoundSearch } from "lucide-react";
 import { API_MODE } from "@/lib/api";
 import { useStream } from "./stream-provider";
 
@@ -12,6 +12,7 @@ export const NAV = [
   { href: "/assess", label: "Assess a Profile", icon: UserRoundSearch },
   { href: "/business", label: "Business Efficiency", icon: Leaf },
   { href: "/performance", label: "Model Performance", icon: BarChart3 },
+  { href: "/redteam", label: "Red Team", icon: Swords },
 ];
 
 export function Sidebar() {

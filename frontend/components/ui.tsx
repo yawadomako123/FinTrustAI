@@ -47,7 +47,7 @@ const RISK: Record<RiskBand, { label: string; cls: string }> = {
 
 export function RiskBadge({ band }: { band: RiskBand }) {
   const r = RISK[band];
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${r.cls}`}>{r.label}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${r.cls}`}>{r.label}</span>;
 }
 
 const SRC: Record<SourceType, string> = {

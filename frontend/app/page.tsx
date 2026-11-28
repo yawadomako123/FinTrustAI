@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowRight, Leaf, ShieldAlert, UserRoundSearch } from "lucide-react";
 import { useStream } from "@/components/stream-provider";
 import { ScoreStrip } from "@/components/score-strip";
 import { Card, Meter, Notice, PageHeader, RiskBadge, Stat } from "@/components/ui";
 import { compactMoney, pct, time, typeLabel } from "@/lib/format";
-import { COUNTRIES } from "@/lib/mock/findex";
-import { API_MODE } from "@/lib/api";
+import { API_MODE, api } from "@/lib/api";
+import type { CountryContext } from "@/lib/types";
 
 const MODULES = [
   { href: "/monitor", icon: ShieldAlert, q: "Is this transaction suspicious?", a: "Scores each transaction for fraud risk and explains why, so a reviewer can decide quickly." },
@@ -16,10 +17,11 @@ const MODULES = [
 ];
 
 export default function OverviewPage() {
-  const { txs, totals, profilesAssessed, businessesAssessed } = useStream();
+  const { txs, totals, profilesAssessed, businessesAssessed, thresholds } = useStream();
   const alerts = txs.filter((t) => t.score.risk_band !== "normal").slice(0, 6);
   const awaiting = txs.filter((t) => t.score.risk_band === "high" && !t.review).length;
-  const country = COUNTRIES[0];
+  const [country, setCountry] = useState<CountryContext | null>(null);
+  useEffect(() => { api.countries().then((cs) => setCountry(cs.find((c) => c.iso3 === "GHA") ?? cs[0] ?? null)).catch(() => setCountry(null)); }, []);
 
   return (
     <>
@@ -40,8 +42,8 @@ export default function OverviewPage() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card title="Live fraud scores" aside={<Link href="/monitor" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand">Open monitor <ArrowRight size={14} /></Link>}>
-          <p className="-mt-2 mb-3 text-[13px] text-muted">Last 48 transactions, newest on the right. Dashed lines mark the review (30%) and high-risk (70%) thresholds.</p>
-          <ScoreStrip txs={txs} height={200} />
+          <p className="-mt-2 mb-3 text-[13px] text-muted">Last 48 transactions, newest on the right. Dashed lines mark the review ({pct(thresholds.review)}) and high-risk ({pct(thresholds.high)}) thresholds.</p>
+          <ScoreStrip txs={txs} height={200} thresholds={thresholds} />
           <div className="mt-3 flex flex-wrap gap-4 text-[12.5px] text-muted">
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-ok" />Normal</span>
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-warn" />Review</span>
@@ -69,7 +71,8 @@ export default function OverviewPage() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <Card title={`Financial access context · ${country.name}`} aside={<Link href="/assess" className="text-[13px] font-medium text-brand">Compare countries</Link>}>
+        <Card title={country ? `Financial access context · ${country.name}` : "Financial access context"} aside={<Link href="/assess" className="text-[13px] font-medium text-brand">Compare countries</Link>}>
+          {!country ? <p className="text-[14px] text-muted">Loading Global Findex data…</p> : <>
           <ul className="space-y-3">
             {country.indicators.slice(0, 5).map((i) => (
               <li key={i.key}>
@@ -79,6 +82,7 @@ export default function OverviewPage() {
             ))}
           </ul>
           <p className="mt-3 text-[12px] text-muted">{country.source_note}</p>
+          </>}
         </Card>
 
         <div className="grid gap-3 sm:grid-cols-3">

@@ -58,6 +58,11 @@ def load_model() -> Optional[LoadedModel]:
     return _model
 
 
+def thresholds() -> tuple[float, float]:
+    """(review, high-risk) probability cut-offs currently in use."""
+    return (_model.threshold_review, _model.threshold_high) if _model else (0.3, 0.7)
+
+
 def model_version() -> str:
     return _model.version if _model else PLACEHOLDER_VERSION
 

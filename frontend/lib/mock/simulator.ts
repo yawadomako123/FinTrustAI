@@ -1,6 +1,9 @@
 import type { TransactionInput, TransactionType } from "../types";
 
-// Deterministic (seeded) stream of synthetic PaySim-style transactions.
+// Deterministic (seeded) stream of synthetic mobile-money transactions with real identities:
+// a population of customers, each with their own phone, home city, balance and regular payees,
+// so the behaviour checks (new recipient, velocity, mule fan-in, new device) have history to use.
+// Scams are mixed in using the same techniques as the Red Team suite.
 // The same seed always produces the same demo, so rehearsals are repeatable.
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -14,56 +17,85 @@ function mulberry32(seed: number) {
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const CITIES = ["Accra", "Kumasi", "Tamale", "Takoradi", "Cape Coast", "Ho"];
+const FAR_CITIES = ["Lagos", "Abidjan", "Lomé"];
+
+interface Customer { id: string; device: string; city: string; balance: number; payees: string[] }
 
 export function createSimulator(seed = 2026) {
   const rnd = mulberry32(seed);
-  let n = 0;
-  let step = 1;
   const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
-  const acct = (p: "C" | "M") => `${p}${Math.floor(1e8 + rnd() * 9e8)}`;
   const logAmount = (min: number, max: number) => round2(Math.exp(Math.log(min) + rnd() * (Math.log(max) - Math.log(min))));
+  const acct = (p: string) => `${p}${Math.floor(1e7 + rnd() * 9e7)}`;
+  const channel = () => pick<TransactionInput["channel"]>(["app", "app", "app", "ussd", "ussd", "agent"]);
+
+  const customers: Customer[] = Array.from({ length: 160 }, () => ({
+    id: acct("C"), device: acct("dev-"), city: pick(CITIES), balance: logAmount(20_000, 900_000), payees: [],
+  }));
+  customers.forEach((c) => { c.payees = [pick(customers).id, pick(customers).id, pick(customers).id].filter((p) => p !== c.id); });
+  const merchants = Array.from({ length: 40 }, () => acct("M"));
+  const muleHubs = [acct("C"), acct("C")]; // collection accounts used by a mule ring
+
+  let n = 0, step = 1, ref = 100000;
+  const session = Date.now().toString(36).toUpperCase().slice(-5); // references stay unique across restarts
+  const queue: TransactionInput[] = []; // multi-step scams (split theft, mule ring) play out over several ticks
+
+  const build = (c: Customer, type: TransactionType, amount: number, to: string, extra: Partial<TransactionInput> = {}, destBefore?: number): TransactionInput => {
+    amount = round2(Math.min(amount, Math.max(c.balance, 1)));
+    const old = c.balance;
+    const isIn = type === "CASH_IN";
+    c.balance = round2(isIn ? old + amount : Math.max(0, old - amount));
+    const oldD = destBefore ?? (type === "PAYMENT" ? 0 : logAmount(500, 600_000));
+    const merchant = type === "PAYMENT";
+    return {
+      transaction_type: type, amount, step,
+      old_balance_origin: old, new_balance_origin: c.balance,
+      old_balance_destination: oldD, new_balance_destination: merchant ? 0 : round2(isIn ? Math.max(0, oldD - amount) : oldD + amount),
+      name_origin: c.id, name_destination: to,
+      reference: `FT${session}${ref++}`, channel: channel(), device_id: c.device, location: c.city,
+      ...extra,
+    };
+  };
+
+  const scam = (): TransactionInput => {
+    const v = pick(customers);
+    if (v.balance < 5_000) v.balance = logAmount(80_000, 900_000);
+    const kind = Math.floor(rnd() * 5);
+    if (kind === 0) { // classic drain to a fresh mule that shows no change
+      return build(v, pick(["TRANSFER", "CASH_OUT"]), v.balance, acct("C"), {}, 0);
+    }
+    if (kind === 1) { // account takeover: new phone, far city, 75% to a new account
+      return build(v, "TRANSFER", v.balance * 0.75, acct("C"), { device_id: acct("dev-"), location: pick(FAR_CITIES), channel: "app" });
+    }
+    if (kind === 2) { // split theft: 5 pieces of 18% over the next ticks
+      const mule = acct("C");
+      const piece = v.balance * 0.18;
+      const first = build(v, "TRANSFER", piece, mule);
+      for (let i = 0; i < 4; i++) queue.push(build(v, "TRANSFER", piece, mule));
+      return first;
+    }
+    if (kind === 3) { // mule ring: several victims pay the same hub
+      const hub = pick(muleHubs);
+      const victims = [v, pick(customers), pick(customers)];
+      victims.slice(1).forEach((x) => { if (x.balance < 5_000) x.balance = logAmount(80_000, 600_000); queue.push(build(x, "TRANSFER", x.balance * 0.6, hub)); });
+      return build(v, "TRANSFER", v.balance * 0.6, hub);
+    }
+    return build(v, "TRANSFER", v.balance * 0.9, acct("C")); // leave 10% behind
+  };
 
   return function next(): TransactionInput {
     n++;
     if (n % 9 === 0) step++;
-    // every 13th transaction (plus some randomness) follows a fraud-like pattern
-    const fraudLike = n % 13 === 5 || rnd() < 0.03;
-    if (fraudLike) {
-      const type: TransactionType = rnd() < 0.5 ? "TRANSFER" : "CASH_OUT";
-      const bal = logAmount(40_000, 2_500_000);
-      const oldD = type === "TRANSFER" ? 0 : logAmount(1_000, 300_000);
-      return {
-        transaction_type: type, amount: bal, step,
-        old_balance_origin: bal, new_balance_origin: 0,
-        old_balance_destination: oldD,
-        new_balance_destination: type === "TRANSFER" ? 0 : round2(oldD + bal),
-        name_origin: acct("C"), name_destination: acct("C"),
-      };
-    }
-    // borderline cases: big but legitimate-looking transfers
-    if (rnd() < 0.08) {
-      const amount = logAmount(150_000, 900_000);
-      const old = amount + logAmount(5_000, 400_000);
-      const oldD = logAmount(10_000, 600_000);
-      return {
-        transaction_type: pick<TransactionType>(["TRANSFER", "CASH_OUT"]), amount, step,
-        old_balance_origin: round2(old), new_balance_origin: round2(old - amount),
-        old_balance_destination: oldD, new_balance_destination: round2(oldD + amount),
-        name_origin: acct("C"), name_destination: acct("C"),
-      };
-    }
-    const type = pick<TransactionType>(["PAYMENT", "PAYMENT", "PAYMENT", "CASH_IN", "CASH_OUT", "TRANSFER", "DEBIT"]);
-    const amount = type === "PAYMENT" || type === "DEBIT" ? logAmount(5, 25_000) : logAmount(200, 180_000);
-    const old = round2(amount * (1 + rnd() * 6));
-    const isIn = type === "CASH_IN";
-    const merchant = type === "PAYMENT";
-    const oldD = merchant ? 0 : logAmount(500, 800_000);
-    return {
-      transaction_type: type, amount, step,
-      old_balance_origin: old, new_balance_origin: round2(isIn ? old + amount : old - amount),
-      old_balance_destination: oldD, new_balance_destination: merchant ? 0 : round2(isIn ? Math.max(0, oldD - amount) : oldD + amount),
-      name_origin: acct("C"), name_destination: acct(merchant ? "M" : "C"),
-    };
+    if (queue.length && rnd() < 0.7) return queue.shift()!;
+    if (n % 13 === 5 || rnd() < 0.02) return scam();
+
+    const c = pick(customers);
+    if (c.balance < 2_000 || rnd() < 0.08) return build(c, "CASH_IN", logAmount(5_000, 300_000), acct("A")); // top-up at an agent
+    const r = rnd();
+    if (r < 0.45) return build(c, "PAYMENT", logAmount(20, Math.min(25_000, c.balance * 0.4)), pick(merchants));
+    if (r < 0.8) return build(c, "TRANSFER", logAmount(200, Math.min(60_000, c.balance * 0.35)), pick(c.payees)); // regular payee
+    if (r < 0.9) return build(c, "TRANSFER", logAmount(200, Math.min(15_000, c.balance * 0.2)), acct("C")); // small, new person
+    return build(c, "CASH_OUT", logAmount(1_000, Math.min(150_000, c.balance * 0.5)), acct("A"));
   };
 }
 

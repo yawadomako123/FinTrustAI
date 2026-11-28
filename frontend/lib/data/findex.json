@@ -1,0 +1,963 @@
+[
+ {
+  "iso3": "GHA",
+  "name": "Ghana",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 81.2,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 78.3,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 80.4,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 67.2,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 29.5,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 87.7,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 54.8,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 89.4,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "NGA",
+  "name": "Nigeria",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 63.3,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 32.8,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 54.5,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 43.4,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 9.1,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 83.8,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 37.7,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 75.0,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "KEN",
+  "name": "Kenya",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 90.1,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 87.5,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 89.3,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 54.4,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 37.5,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 92.7,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 60.5,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 96.6,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "CIV",
+  "name": "Cote d'Ivoire",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 57.6,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 53.4,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 56.5,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 35.6,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 6.2,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 89.2,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 47.2,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 88.3,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "RWA",
+  "name": "Rwanda",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 50.0,
+    "year": 2017,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 31.1,
+    "year": 2017,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 38.9,
+    "year": 2017,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 18.9,
+    "year": 2017,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 8.1,
+    "year": 2017,
+    "regional_average": 12.4
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 35.2,
+    "year": 2017,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2017). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "ZAF",
+  "name": "South Africa",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 81.1,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 31.6,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 67.2,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 35.8,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 13.2,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 87.0,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 68.3,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 68.2,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "UGA",
+  "name": "Uganda",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 72.8,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 67.7,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 70.6,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 53.6,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 29.0,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 78.6,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 38.2,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 95.6,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "TZA",
+  "name": "Tanzania",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 59.8,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 52.9,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 57.1,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 25.9,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 9.1,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 77.8,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 20.4,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 94.2,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "SEN",
+  "name": "Senegal",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 76.5,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 66.9,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 73.5,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 58.3,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 22.7,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 87.3,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 70.1,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 95.9,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "ZMB",
+  "name": "Zambia",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 72.7,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 69.3,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 71.2,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 50.1,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 18.1,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 78.8,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 38.9,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 89.5,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "ETH",
+  "name": "Ethiopia",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 48.8,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 9.5,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 20.7,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 25.8,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 4.3,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 58.0,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 13.8,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 86.0,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "CMR",
+  "name": "Cameroon",
+  "region": "Sub-Saharan Africa",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 60.9,
+    "year": 2024,
+    "regional_average": 58.2
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 55.1,
+    "year": 2024,
+    "regional_average": 40.0
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 59.6,
+    "year": 2024,
+    "regional_average": 50.6
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 31.2,
+    "year": 2024,
+    "regional_average": 34.7
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 10.1,
+    "year": 2024,
+    "regional_average": 12.4
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 77.8,
+    "year": 2024,
+    "regional_average": 74.7
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 46.2,
+    "year": 2024,
+    "regional_average": 36.3
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 94.8,
+    "year": 2024,
+    "regional_average": 86.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "IND",
+  "name": "India",
+  "region": "South Asia",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 89.0,
+    "year": 2024,
+    "regional_average": 77.6
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 23.1,
+    "year": 2024,
+    "regional_average": 21.9
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 48.5,
+    "year": 2024,
+    "regional_average": 44.2
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 27.0,
+    "year": 2024,
+    "regional_average": 23.8
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 15.1,
+    "year": 2024,
+    "regional_average": 14.2
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 66.5,
+    "year": 2024,
+    "regional_average": 67.8
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 45.7,
+    "year": 2024,
+    "regional_average": 44.5
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 95.2,
+    "year": 2024,
+    "regional_average": 93.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "BGD",
+  "name": "Bangladesh",
+  "region": "South Asia",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 43.3,
+    "year": 2024,
+    "regional_average": 77.6
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 20.8,
+    "year": 2024,
+    "regional_average": 21.9
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 33.9,
+    "year": 2024,
+    "regional_average": 44.2
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 10.6,
+    "year": 2024,
+    "regional_average": 23.8
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 13.1,
+    "year": 2024,
+    "regional_average": 14.2
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 82.4,
+    "year": 2024,
+    "regional_average": 67.8
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 43.6,
+    "year": 2024,
+    "regional_average": 44.5
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 95.6,
+    "year": 2024,
+    "regional_average": 93.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ },
+ {
+  "iso3": "PAK",
+  "name": "Pakistan",
+  "region": "South Asia",
+  "indicators": [
+   {
+    "key": "account",
+    "label": "Has an account (bank or mobile money)",
+    "value": 27.3,
+    "year": 2024,
+    "regional_average": 77.6
+   },
+   {
+    "key": "mobile_money",
+    "label": "Has a mobile money account",
+    "value": 18.4,
+    "year": 2024,
+    "regional_average": 21.9
+   },
+   {
+    "key": "digital_payments",
+    "label": "Made or received a digital payment",
+    "value": 24.6,
+    "year": 2024,
+    "regional_average": 44.2
+   },
+   {
+    "key": "saved_formally",
+    "label": "Saved at a financial institution or using mobile money",
+    "value": 12.7,
+    "year": 2024,
+    "regional_average": 23.8
+   },
+   {
+    "key": "borrowed_formally",
+    "label": "Borrowed from a formal institution or using mobile money",
+    "value": 8.0,
+    "year": 2024,
+    "regional_average": 14.2
+   },
+   {
+    "key": "mobile_phone",
+    "label": "Owns a mobile phone",
+    "value": 62.9,
+    "year": 2024,
+    "regional_average": 67.8
+   },
+   {
+    "key": "internet",
+    "label": "Has access to the internet",
+    "value": 35.7,
+    "year": 2024,
+    "regional_average": 44.5
+   },
+   {
+    "key": "resilience",
+    "label": "Could come up with emergency funds within 30 days",
+    "value": 83.0,
+    "year": 2024,
+    "regional_average": 93.7
+   }
+  ],
+  "data_status": "findex",
+  "source_note": "World Bank Global Findex database (most recent survey: 2024). Share of adults aged 15+; regional average excludes high-income countries. Retrieved 2026-11-28."
+ }
+]

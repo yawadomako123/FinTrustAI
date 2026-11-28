@@ -54,7 +54,9 @@ export default function AssessPage() {
 
   const set = <K extends keyof AccessProfileInput>(k: K, v: AccessProfileInput[K]) => setP((x) => ({ ...x, [k]: v }));
   const ctx = result?.country;
-  const compareRows = countries.map((c) => ({ name: c.name, iso3: c.iso3, value: c.indicators.find((i) => i.key === compareKey)?.value ?? 0 })).sort((a, b) => b.value - a.value);
+  const compareRows = countries
+    .flatMap((c) => { const i = c.indicators.find((x) => x.key === compareKey); return i ? [{ name: c.name, iso3: c.iso3, value: i.value, year: i.year }] : []; })
+    .sort((a, b) => b.value - a.value);
 
   return (
     <>
@@ -144,11 +146,14 @@ export default function AssessPage() {
                       <li key={i.key}>
                         <div className="mb-1 flex justify-between gap-3 text-[13px]"><span>{i.label}</span><span className="tabular font-semibold">{i.value}%</span></div>
                         <Meter value={i.value} label={i.label} />
-                        {i.regional_average !== undefined && <div className="mt-0.5 text-[11.5px] text-muted">{ctx.region} average {i.regional_average}%</div>}
+                        <div className="mt-0.5 text-[11.5px] text-muted">
+                          {i.regional_average != null && <>{ctx.region} average {i.regional_average}%</>}
+                          {i.year && <>{i.regional_average != null ? " · " : ""}survey {i.year}</>}
+                        </div>
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-4 text-[12px] text-muted">{ctx.source_note} Share of adults aged 15+.</p>
+                  <p className="mt-4 text-[12px] text-muted">{ctx.source_note}</p>
                 </Card>
               )}
             </>
@@ -162,13 +167,13 @@ export default function AssessPage() {
             <ul className="space-y-2">
               {compareRows.map((r) => (
                 <li key={r.iso3} className="grid grid-cols-[120px_minmax(0,1fr)_44px] items-center gap-3 text-[13.5px]">
-                  <span className={r.iso3 === p.country ? "font-semibold text-brand" : ""}>{r.name}</span>
+                  <span className={r.iso3 === p.country ? "font-semibold text-brand" : ""}>{r.name}{r.year && r.year < 2024 ? <span className="text-[11px] font-normal text-muted"> ({r.year})</span> : null}</span>
                   <Meter value={r.value} tone={r.iso3 === p.country ? "brand" : "muted"} label={r.name} />
                   <span className="tabular text-right font-medium">{r.value}%</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[12px] text-muted">{countries[0]?.source_note}</p>
+            <p className="mt-3 text-[12px] text-muted">World Bank Global Findex database, share of adults aged 15+. Most recent survey per country; a year in brackets marks older data.</p>
           </Card>
         </div>
       </div>

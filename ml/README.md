@@ -13,7 +13,7 @@ they were generated differently. Mixing them would produce a model that is meani
 | [ULB Credit Card](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) | Benchmark on *real* (anonymised) card fraud; shows extreme class imbalance. | No, report only |
 | [BankSim](https://www.kaggle.com/datasets/ealaxi/banksim1) | Benchmark on bank card payments, with customer-behaviour features. | No, report only |
 | [IEEE-CIS](https://www.kaggle.com/competitions/ieee-fraud-detection/data) | Optional benchmark on real e-commerce fraud. Large (~650 MB); you must accept the competition rules on Kaggle. | No, report only |
-| [Global Findex](https://www.worldbank.org/en/publication/globalfindex) | **Required.** Country financial-access context for the Assess screen. Not fraud labels. | Served as context |
+| [Global Findex](https://www.worldbank.org/en/publication/globalfindex) | **Required.** Country financial-access context for the Assess screen. Not fraud labels. Fetched with `ml/src/fetch_findex.py` from the World Bank data API. | Served as context |
 | [IMF data](https://data.imf.org/) | Country context. The **Financial Access Survey (FAS)** adds supply-side figures (mobile money accounts, agents, ATMs, branches per 100,000 adults) next to Findex. Not fraud labels. | Served as context (planned) |
 | [Kaggle Finance tag](https://www.kaggle.com/datasets?tags=11108-Finance) | Source list. Pick any extra dataset only if it has fraud labels and a clear licence, and give it its own pipeline. | — |
 

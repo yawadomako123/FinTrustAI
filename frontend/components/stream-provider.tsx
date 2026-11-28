@@ -41,6 +41,7 @@ interface StreamState {
   profilesAssessed: number;
   businessesAssessed: number;
   countAssessment: (kind: "profile" | "business") => void;
+  thresholds: { review: number; high: number };
 }
 
 const Ctx = createContext<StreamState | null>(null);
@@ -58,6 +59,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
   const [replay, setReplay] = useState<ReplayState>(NO_REPLAY);
   const [profilesAssessed, setProfiles] = useState(0);
   const [businessesAssessed, setBusinesses] = useState(0);
+  const [thresholds, setThresholds] = useState({ review: 0.3, high: 0.7 });
   const sim = useRef<ReturnType<typeof createSimulator> | null>(null);
   const replayRows = useRef<ReplayTransaction[]>([]);
   const replayIdx = useRef(0);
@@ -95,6 +97,11 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     setTxs([]);
     setTotals(ZERO);
     setError(null);
+  }, []);
+
+  // The cut-offs come from the model actually loaded in the API (trained ones differ from the demo rules).
+  useEffect(() => {
+    api.health().then((h) => setThresholds({ review: h.threshold_review, high: h.threshold_high })).catch(() => {});
   }, []);
 
   // Backfill a short simulated history on first load so no screen starts empty.
@@ -182,8 +189,8 @@ export function StreamProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<StreamState>(() => ({
     txs, totals, running, speed, error, mode, replay, setMode, restart, setRunning, setSpeed, review, submit: (t) => add(t),
-    profilesAssessed, businessesAssessed, countAssessment,
-  }), [txs, totals, running, speed, error, mode, replay, setMode, restart, review, add, profilesAssessed, businessesAssessed, countAssessment]);
+    profilesAssessed, businessesAssessed, countAssessment, thresholds,
+  }), [txs, totals, running, speed, error, mode, replay, setMode, restart, review, add, profilesAssessed, businessesAssessed, countAssessment, thresholds]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

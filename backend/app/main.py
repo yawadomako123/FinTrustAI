@@ -20,7 +20,7 @@ from .schemas import (
     AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
     FraudScore, ReviewInput, StoredTransaction, TransactionInput,
 )
-from .services import fraud
+from .services import engine, fraud, network, redteam
 from .services.assess import assess_access, assess_efficiency
 from .services.findex import COUNTRIES, get_country
 from .services.metrics import get_metrics
@@ -33,6 +33,7 @@ log = logging.getLogger("fintrust")
 async def lifespan(_: FastAPI):
     database.connect(os.environ.get("FINTRUST_DB") or None)
     fraud.load_model()  # loaded once, not per request
+    network.load()
     database.audit("api.start", {"model_version": fraud.model_version()})
     yield
 
@@ -51,7 +52,10 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", 
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "model_version": fraud.model_version(), "model_loaded": fraud._model is not None}
+    review, high = fraud.thresholds()
+    return {"status": "ok", "model_version": fraud.model_version(), "model_loaded": fraud._model is not None,
+            "threshold_review": review, "threshold_high": high,
+            "network_model": network.loaded().version if network.loaded() else None}
 
 
 @app.get("/api/overview")
@@ -62,11 +66,22 @@ def overview():
 # ---------- Fraud ----------
 @app.post("/api/fraud/score", response_model=FraudScore)
 def score_transaction(t: TransactionInput):
-    result = fraud.score(t)
-    result.transaction_id = database.save_scored(t.model_dump(), result.probability, result.risk_band, result.model_version)
+    """Scores with the full engine: ML model + behaviour profile of the sender and recipient."""
+    result = engine.assess(t)
+    payload = {**t.model_dump(mode="json"), "reference": result.reference}
+    result.transaction_id = database.save_scored(payload, result.probability, result.risk_band, result.model_version)
     if result.risk_band != "normal":
-        database.audit("fraud.flagged", {"transaction_id": result.transaction_id, "band": result.risk_band, "model": result.model_version})
+        database.audit("fraud.flagged", {"transaction_id": result.transaction_id, "reference": result.reference, "band": result.risk_band,
+                                         "model": result.model_version, "signals": [s.rule for s in result.signals]})
     return result
+
+
+@app.post("/api/redteam/run")
+def redteam_run():
+    """Runs scripted evasion attacks and genuine controls in an isolated sandbox (live data untouched)."""
+    out = redteam.run()
+    database.audit("redteam.run", out["summary"])
+    return out
 
 
 @app.get("/api/transactions", response_model=list[StoredTransaction])

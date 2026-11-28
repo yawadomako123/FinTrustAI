@@ -1,6 +1,6 @@
 import type {
   AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
-  FraudScore, ModelMetrics, ReplaySet, ReviewDecision, TransactionInput,
+  FraudScore, ModelMetrics, RedTeamRun, ReplaySet, ReviewDecision, TransactionInput,
 } from "./types";
 import { scoreTransaction } from "./mock/scoring";
 import { assessAccess, assessEfficiency } from "./mock/assess";
@@ -29,7 +29,9 @@ const delay = <T,>(v: T, ms = 250) => new Promise<T>((r) => setTimeout(() => r(v
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
 export const api = {
-  health: () => (BASE ? call<{ status: string; model_version: string }>("/api/health") : delay({ status: "ok", model_version: "demo" })),
+  health: () => (BASE
+    ? call<{ status: string; model_version: string; threshold_review: number; threshold_high: number }>("/api/health")
+    : delay({ status: "ok", model_version: "demo", threshold_review: 0.3, threshold_high: 0.7 })),
   scoreTransaction: (t: TransactionInput) => (BASE ? call<FraudScore>("/api/fraud/score", post(t)) : delay(scoreTransaction(t), 60)),
   countries: () => (BASE ? call<CountryContext[]>("/api/access/countries") : delay(COUNTRIES, 100)),
   assessAccess: (p: AccessProfileInput) => (BASE ? call<AccessAssessment>("/api/access/assess", post(p)) : delay(assessAccess(p), 400)),
@@ -39,6 +41,10 @@ export const api = {
   replay: () => {
     if (!BASE) return Promise.reject(new Error("Replay needs the FinTrust API (set NEXT_PUBLIC_API_URL) because it scores real data with the trained model."));
     return call<ReplaySet>("/api/replay");
+  },
+  redTeam: () => {
+    if (!BASE) return Promise.reject(new Error("The red-team suite runs inside the FinTrust API (set NEXT_PUBLIC_API_URL)."));
+    return call<RedTeamRun>("/api/redteam/run", { method: "POST" });
   },
   modelMetrics: () => (BASE ? call<ModelMetrics>("/api/model/metrics") : delay(PLACEHOLDER_METRICS, 200)),
 };

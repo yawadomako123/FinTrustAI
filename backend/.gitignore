@@ -3,4 +3,5 @@ __pycache__/
 data/*.db
 models/*.joblib
 !models/model.joblib
+!models/network_model.joblib
 .env
