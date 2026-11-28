@@ -13,3 +13,9 @@ services:
         value: 3.11.9
       - key: FINTRUST_CORS_REGEX
         value: https://.*\.vercel\.app
+      # protects app management (/api/integrations); Render generates it, copy it from the dashboard
+      - key: FINTRUST_ADMIN_TOKEN
+        generateValue: true
+      # webhooks only to public https addresses (stops the server being used to reach internal networks)
+      - key: FINTRUST_BLOCK_PRIVATE_WEBHOOKS
+        value: "1"

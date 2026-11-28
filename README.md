@@ -5,9 +5,10 @@ a hackathon prototype built on synthetic data.
 
 | Folder | What | Stack |
 |---|---|---|
-| [`frontend/`](frontend/) | Web app: Overview, Transaction Monitor, Assess a Profile, Business Efficiency, Model Performance | Next.js 16, TypeScript, Tailwind 4, Recharts |
-| [`backend/`](backend/) | API: fraud scoring, review decisions, access and efficiency assessments, metrics | FastAPI, SQLite, scikit-learn |
-| `ml/` *(next)* | PaySim training and evaluation that writes `backend/models/` | pandas, scikit-learn, XGBoost, SHAP |
+| [`frontend/`](frontend/) | Web app: Overview, Transaction Monitor, Assess a Profile, Business Efficiency, Model Performance, Red Team, Integrations | Next.js 16, TypeScript, Tailwind 4, Recharts |
+| [`backend/`](backend/) | API: fraud scoring, review decisions, access and efficiency assessments, metrics, and the **Integration API** (`/v1`) other apps call | FastAPI, SQLite, scikit-learn |
+| [`integrations/`](integrations/) | Python and JavaScript clients, a wallet simulator and a webhook receiver for apps connecting to FinTrust | standard library only |
+| [`ml/`](ml/) | Training and evaluation (PaySim, IBM AML, benchmarks) that writes `backend/models/`; runs on Kaggle | pandas, scikit-learn, XGBoost |
 
 ## Run it locally
 
@@ -34,17 +35,18 @@ so frontend and design work doesn't need the API running.
 
 ## Current status
 
-- All five screens work end to end.
+- All screens work end to end.
 - Fraud scores come from the **trained PaySim model** (`backend/models/`, trained on Kaggle).
 - Model Performance shows the **real evaluation results** from the held-out test set.
 - Transaction Monitor has a **replay mode** that streams real unseen PaySim test transactions and marks each decision right or wrong.
+- **Other apps can connect** through the Integration API: API keys, scoring before the money moves, signed webhooks, outcome reporting. See [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
 - Country figures are **real World Bank Global Findex data** (15 countries, mostly the 2024 survey), fetched by `ml/src/fetch_findex.py`.
 
 See [`backend/README.md`](backend/README.md) for how the trained model and Findex data plug in
 without code changes.
 
 **How to check the models yourself** (replay, red team, unseen-data test on Kaggle, automated tests):
-see [`docs/TESTING.md`](docs/TESTING.md). Latest results on unseen transactions: [`docs/RESULTS.md`](docs/RESULTS.md). Demo script: [`docs/DEMO.md`](docs/DEMO.md). Put it online: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+see [`docs/TESTING.md`](docs/TESTING.md). Latest results on unseen transactions: [`docs/RESULTS.md`](docs/RESULTS.md). Demo script: [`docs/DEMO.md`](docs/DEMO.md). Put it online: [`docs/DEPLOY.md`](docs/DEPLOY.md). Connect another app: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
 
 ## Working together without merge conflicts
 

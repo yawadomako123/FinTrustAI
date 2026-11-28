@@ -1,6 +1,6 @@
 # How to check FinTrust AI yourself
 
-Latest results: [RESULTS.md](RESULTS.md). Demo script: [DEMO.md](DEMO.md). Put it online: [DEPLOY.md](DEPLOY.md).
+Latest results: [RESULTS.md](RESULTS.md). Demo script: [DEMO.md](DEMO.md). Put it online: [DEPLOY.md](DEPLOY.md). Connect another app: [INTEGRATION.md](INTEGRATION.md).
 
 Every number we quote can be reproduced. Pick the check that matches the question.
 

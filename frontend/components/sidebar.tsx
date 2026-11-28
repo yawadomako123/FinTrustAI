@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Activity, BarChart3, Gauge, Leaf, Radio, ShieldCheck, Swords, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Gauge, Leaf, Plug, Radio, ShieldCheck, Swords, UserRoundSearch, type LucideIcon } from "lucide-react";
 import { API_MODE, api } from "@/lib/api";
 import { useStream } from "./stream-provider";
 
@@ -28,6 +28,10 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: L
       { href: "/performance", label: "Model Performance", icon: BarChart3 },
       { href: "/redteam", label: "Red Team", icon: Swords },
     ],
+  },
+  {
+    label: "Connect",
+    items: [{ href: "/integrations", label: "Integrations", icon: Plug }],
   },
 ];
 

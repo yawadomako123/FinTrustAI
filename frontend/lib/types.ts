@@ -204,3 +204,49 @@ export interface OtherModels {
     dataset: string; description: string; rows: number; fraud_rate: number; test_rows: number; selected: string; test: TestMetrics;
   }>;
 }
+
+// ---------- Integrations (connected apps) ----------
+export type NotifyOn = "review" | "high";
+
+export interface ConnectedApp {
+  id: string;
+  name: string;
+  key_prefix: string;
+  webhook_url: string | null;
+  notify_on: NotifyOn;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  scored?: number;
+  flagged?: number;
+  open_alerts?: number;
+  confirmed_fraud?: number;
+  confirmed_genuine?: number;
+}
+
+export interface NewAppSecrets extends ConnectedApp { api_key: string; webhook_secret?: string }
+
+export interface AppTransaction {
+  transaction_id: string;
+  reference: string;
+  created_at: string;
+  transaction: TransactionInput;
+  score: FraudScore;
+  review: { decision: ReviewDecision; note: string | null; at: string } | null;
+  outcome: { outcome: "fraud" | "genuine"; at: string } | null;
+}
+
+export interface WebhookDelivery {
+  id: number;
+  event_id: string;
+  event: string;
+  transaction_id: string | null;
+  url: string;
+  status_code: number | null;
+  ok: boolean;
+  attempts: number;
+  error: string | null;
+  at: string;
+}
+
+export interface ReceivedWebhook { at: string; signature_valid: boolean; type: string | null; event: unknown }

@@ -12,10 +12,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import database
+from . import database, integration, integration_store
 from .schemas import (
     AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
     FraudScore, ReviewInput, StoredTransaction, TransactionInput,
@@ -32,6 +32,7 @@ log = logging.getLogger("fintrust")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     database.connect(os.environ.get("FINTRUST_DB") or None)
+    integration_store.ensure_schema()
     fraud.load_model()  # loaded once, not per request
     network.load()
     database.audit("api.start", {"model_version": fraud.model_version()})
@@ -50,7 +51,13 @@ origins = [o.strip() for o in os.environ.get("FINTRUST_CORS_ORIGINS", "http://lo
 # Optional pattern for hosted front ends whose address changes per deploy (e.g. https://.*\.vercel\.app).
 origin_regex = os.environ.get("FINTRUST_CORS_REGEX") or None
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_origin_regex=origin_regex,
-                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                   allow_methods=["GET", "POST", "PATCH"],
+                   allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Admin-Token"],
+                   expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "Idempotent-Replayed", "Retry-After"])
+
+app.include_router(integration.v1)
+app.include_router(integration.admin)
+app.include_router(integration.sink)
 
 
 @app.get("/api/health")
@@ -101,11 +108,12 @@ def get_transaction(transaction_id: str):
 
 
 @app.post("/api/transactions/{transaction_id}/review", response_model=StoredTransaction)
-def review_transaction(transaction_id: str, body: ReviewInput):
+def review_transaction(transaction_id: str, body: ReviewInput, tasks: BackgroundTasks):
     if not database.get_transaction(transaction_id):
         raise HTTPException(404, "Transaction not found")
     database.save_review(transaction_id, body.decision, body.note)
     database.audit("review.decision", {"transaction_id": transaction_id, "decision": body.decision})
+    integration.notify_reviewed(transaction_id, body.decision, body.note, tasks)  # tell the app that sent it
     return database.get_transaction(transaction_id)
 
 

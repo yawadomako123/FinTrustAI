@@ -1,6 +1,7 @@
 import type {
   AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
-  FraudScore, ModelMetrics, OtherModels, RedTeamRun, ReplaySet, ReviewDecision, TransactionInput,
+  AppTransaction, ConnectedApp, FraudScore, ModelMetrics, NewAppSecrets, NotifyOn, OtherModels, ReceivedWebhook,
+  RedTeamRun, ReplaySet, ReviewDecision, TransactionInput, WebhookDelivery,
 } from "./types";
 import { scoreTransaction } from "./mock/scoring";
 import { assessAccess, assessEfficiency } from "./mock/assess";
@@ -11,6 +12,17 @@ import { PLACEHOLDER_METRICS } from "./mock/metrics";
 // Without it, the app runs on built-in demo data so the UI can be built and demoed now.
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 export const API_MODE: "live" | "demo" = BASE ? "live" : "demo";
+export const API_BASE = BASE ?? "";
+
+// Admin token for managing connected apps, needed only when the API sets FINTRUST_ADMIN_TOKEN.
+// Kept for this browser tab only.
+const ADMIN_KEY = "fintrust-admin-token";
+export const adminToken = {
+  get: () => (typeof window === "undefined" ? null : sessionStorage.getItem(ADMIN_KEY)),
+  set: (t: string) => sessionStorage.setItem(ADMIN_KEY, t),
+  clear: () => sessionStorage.removeItem(ADMIN_KEY),
+};
+export class AuthError extends Error {}
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -18,6 +30,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
+    if (res.status === 401 && path.startsWith("/api/integrations")) throw new AuthError("Admin token required");
     let detail = `${res.status} ${res.statusText}`;
     try { const j = await res.json(); if (j?.detail) detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {}
     throw new Error(detail);
@@ -48,4 +61,26 @@ export const api = {
   },
   otherModels: () => (BASE ? call<OtherModels>("/api/model/other") : delay<OtherModels>({ network: null, benchmarks: null }, 100)),
   modelMetrics: () => (BASE ? call<ModelMetrics>("/api/model/metrics") : delay(PLACEHOLDER_METRICS, 200)),
+
+  integrations: {
+    apps: () => admin<ConnectedApp[]>("/apps"),
+    create: (body: { name: string; webhook_url?: string | null; notify_on: NotifyOn }) =>
+      admin<NewAppSecrets>("/apps", post(body)),
+    update: (id: string, body: { webhook_url?: string | null; notify_on?: NotifyOn }) =>
+      admin<ConnectedApp>(`/apps/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    rotateKey: (id: string) => admin<NewAppSecrets>(`/apps/${id}/rotate-key`, { method: "POST" }),
+    revoke: (id: string) => admin<ConnectedApp>(`/apps/${id}/revoke`, { method: "POST" }),
+    secret: (id: string) => admin<{ webhook_secret: string }>(`/apps/${id}/secret`),
+    testWebhook: (id: string) =>
+      admin<{ ok: boolean; status_code: number | null; attempts: number; error: string | null }>(`/apps/${id}/test-webhook`, { method: "POST" }),
+    deliveries: (id: string) => admin<WebhookDelivery[]>(`/apps/${id}/deliveries`),
+    received: (id: string) => admin<ReceivedWebhook[]>(`/apps/${id}/received`),
+    transactions: (id: string) => admin<AppTransaction[]>(`/apps/${id}/transactions?limit=50`),
+  },
 };
+
+function admin<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!BASE) return Promise.reject(new Error("Integrations need the FinTrust API (set NEXT_PUBLIC_API_URL)."));
+  const token = adminToken.get();
+  return call<T>(`/api/integrations${path}`, { ...init, headers: token ? { "X-Admin-Token": token } : {} });
+}
