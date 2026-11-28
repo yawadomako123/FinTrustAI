@@ -1,0 +1,30 @@
+# dependencies / builds
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+
+# secrets and local config
+.env
+.env.local
+.env*.local
+
+# local data (never commit raw datasets or the demo database)
+backend/data/*.db
+ml/data/raw/
+*.csv
+*.zip
+
+# trained model binaries (share via release or drive, not git)
+backend/models/*.joblib
+
+# local planning files
+FinTrust_AI_Team_Plan.pdf
+team-board.html
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

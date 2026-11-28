@@ -1,0 +1,117 @@
+"""FinTrust AI API.
+
+Run:  uvicorn app.main:app --reload --port 8000   (from the backend folder)
+Docs: http://localhost:8000/docs
+"""
+from __future__ import annotations
+
+import logging
+import os
+from contextlib import asynccontextmanager
+from typing import Literal, Optional
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import database
+from .schemas import (
+    AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
+    FraudScore, ReviewInput, StoredTransaction, TransactionInput,
+)
+from .services import fraud
+from .services.assess import assess_access, assess_efficiency
+from .services.findex import COUNTRIES, get_country
+from .services.metrics import get_metrics
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("fintrust")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    database.connect(os.environ.get("FINTRUST_DB") or None)
+    fraud.load_model()  # loaded once, not per request
+    database.audit("api.start", {"model_version": fraud.model_version()})
+    yield
+
+
+app = FastAPI(
+    title="FinTrust AI API",
+    version="0.1.0",
+    description="Fraud scoring, financial-access context and business efficiency readiness. "
+    "Synthetic-data prototype: scores are recommendations for human reviewers; nothing is blocked.",
+    lifespan=lifespan,
+)
+
+origins = [o.strip() for o in os.environ.get("FINTRUST_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "model_version": fraud.model_version(), "model_loaded": fraud._model is not None}
+
+
+@app.get("/api/overview")
+def overview():
+    return database.overview()
+
+
+# ---------- Fraud ----------
+@app.post("/api/fraud/score", response_model=FraudScore)
+def score_transaction(t: TransactionInput):
+    result = fraud.score(t)
+    result.transaction_id = database.save_scored(t.model_dump(), result.probability, result.risk_band, result.model_version)
+    if result.risk_band != "normal":
+        database.audit("fraud.flagged", {"transaction_id": result.transaction_id, "band": result.risk_band, "model": result.model_version})
+    return result
+
+
+@app.get("/api/transactions", response_model=list[StoredTransaction])
+def list_transactions(limit: int = Query(50, ge=1, le=500), band: Optional[Literal["normal", "review", "high"]] = None):
+    return database.list_transactions(limit, band)
+
+
+@app.get("/api/transactions/{transaction_id}", response_model=StoredTransaction)
+def get_transaction(transaction_id: str):
+    tx = database.get_transaction(transaction_id)
+    if not tx:
+        raise HTTPException(404, "Transaction not found")
+    return tx
+
+
+@app.post("/api/transactions/{transaction_id}/review", response_model=StoredTransaction)
+def review_transaction(transaction_id: str, body: ReviewInput):
+    if not database.get_transaction(transaction_id):
+        raise HTTPException(404, "Transaction not found")
+    database.save_review(transaction_id, body.decision, body.note)
+    database.audit("review.decision", {"transaction_id": transaction_id, "decision": body.decision})
+    return database.get_transaction(transaction_id)
+
+
+# ---------- Financial access ----------
+@app.get("/api/access/countries", response_model=list[CountryContext])
+def countries():
+    return COUNTRIES
+
+
+@app.post("/api/access/assess", response_model=AccessAssessment)
+def access_assess(p: AccessProfileInput):
+    country = get_country(p.country)
+    if not country:
+        raise HTTPException(422, f"Unknown country code {p.country!r}")
+    database.audit("access.assess", {"kind": p.kind, "country": country.iso3})  # no personal data stored
+    return assess_access(p, country)
+
+
+# ---------- Business efficiency ----------
+@app.post("/api/business/efficiency-assess", response_model=EfficiencyAssessment)
+def efficiency_assess(i: EfficiencyInput):
+    database.audit("business.assess", {"sector": i.sector})
+    return assess_efficiency(i)
+
+
+# ---------- Model ----------
+@app.get("/api/model/metrics")
+def model_metrics():
+    return get_metrics()

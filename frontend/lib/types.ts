@@ -1,0 +1,146 @@
+// Shared API contract. Mirrors the FastAPI Pydantic schemas (backend/app/schemas).
+// Field names follow the plan; the backend maps them to PaySim columns.
+
+export type TransactionType = "PAYMENT" | "TRANSFER" | "CASH_OUT" | "CASH_IN" | "DEBIT";
+export type RiskBand = "normal" | "review" | "high";
+export type RecommendedAction = "allow" | "review" | "hold";
+
+export interface TransactionInput {
+  transaction_type: TransactionType;
+  amount: number;
+  step: number; // hour index since simulation start (PaySim "step")
+  old_balance_origin: number;
+  new_balance_origin: number;
+  old_balance_destination: number;
+  new_balance_destination: number;
+  name_origin?: string;
+  name_destination?: string;
+}
+
+export interface ScoreReason {
+  feature: string;
+  label: string; // plain-language explanation
+  direction: "raises" | "lowers";
+  weight: number; // relative contribution, 0-1
+}
+
+export interface FraudScore {
+  transaction_id?: string; // assigned by the backend when it stores the scored transaction
+  probability: number; // 0-1
+  risk_band: RiskBand;
+  recommended_action: RecommendedAction;
+  reasons: ScoreReason[];
+  reviewer_checklist: string[];
+  model_version: string;
+  scored_at: string;
+}
+
+export type ReviewDecision = "cleared" | "held" | "escalated";
+
+export interface ScoredTransaction extends TransactionInput {
+  id: string;
+  timestamp: string;
+  score: FraudScore;
+  review?: { decision: ReviewDecision; at: string };
+}
+
+// ---------- Financial access ----------
+export type ProfileKind = "individual" | "business";
+export type SourceType = "self-reported" | "country context" | "model-derived";
+
+export interface AccessProfileInput {
+  kind: ProfileKind;
+  country: string; // ISO3
+  has_account: boolean;
+  receives_digital_payments: boolean;
+  saves_regularly: boolean;
+  has_id_document: boolean;
+  owns_mobile_phone: boolean;
+  uses_internet: boolean;
+  borrowed_formally: boolean;
+  // business-only
+  keeps_records?: boolean;
+  is_registered?: boolean;
+  years_operating?: number;
+  employees_band?: "1" | "2-5" | "6-20" | "21+";
+}
+
+export interface ReadinessFactor {
+  label: string;
+  source: SourceType;
+  met: boolean;
+  points: number;
+  max_points: number;
+  note: string;
+}
+
+export interface CountryIndicator {
+  key: string;
+  label: string;
+  value: number; // percent of adults (15+)
+  regional_average?: number;
+}
+
+export interface CountryContext {
+  iso3: string;
+  name: string;
+  region: string;
+  indicators: CountryIndicator[];
+  data_status: "illustrative" | "findex";
+  source_note: string;
+}
+
+export interface AccessAssessment {
+  readiness_score: number; // 0-100
+  readiness_band: "Emerging" | "Developing" | "Ready";
+  factors: ReadinessFactor[];
+  country: CountryContext;
+  next_steps: string[];
+  disclaimer: string;
+}
+
+// ---------- Business efficiency ----------
+export interface EfficiencyInput {
+  business_name?: string;
+  sector: string;
+  energy_cost_band: "<5%" | "5-15%" | "15-30%" | ">30%";
+  energy_source: "grid" | "grid+generator" | "generator" | "solar-mix";
+  water_use: "not relevant" | "low" | "medium" | "high";
+  tracks_resources: "no" | "sometimes" | "monthly";
+  waste_practices: string[];
+  upgrades: string[];
+}
+
+export interface EfficiencyPillar {
+  key: string;
+  label: string;
+  score: number; // 0-100
+  drivers: string[];
+}
+
+export interface EfficiencyAssessment {
+  overall: number;
+  band: "Early" | "Progressing" | "Advanced";
+  pillars: EfficiencyPillar[];
+  recommendations: { title: string; why: string; effort: "Low" | "Medium" | "High" }[];
+  verification: "reported";
+  disclaimer: string;
+}
+
+// ---------- Model metrics ----------
+export interface ConfusionMatrix { tp: number; fp: number; fn: number; tn: number }
+
+export interface ThresholdPoint { threshold: number; precision: number; recall: number; alerts: number; fp: number }
+
+export interface ModelComparisonRow { name: string; precision: number; recall: number; f1: number; pr_auc: number }
+
+export interface ModelMetrics {
+  status: "placeholder" | "trained";
+  model_version: string;
+  dataset: { name: string; rows: number; fraud_rate: number; split: string; note: string };
+  threshold: number;
+  test: { precision: number; recall: number; f1: number; pr_auc: number; fpr: number; alerts: number; confusion: ConfusionMatrix };
+  comparison: ModelComparisonRow[];
+  threshold_curve: ThresholdPoint[];
+  limitations: string[];
+}
