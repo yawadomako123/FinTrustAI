@@ -15,14 +15,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}>
+      <body className="min-h-full selection:bg-brand/25 selection:text-ink">
         <StreamProvider>
-          <div className="md:flex">
-            <Suspense fallback={<div className="bg-rail md:h-screen md:w-64" />}>
+          <div className="min-h-screen md:flex">
+            <Suspense fallback={<div className="border-r border-line bg-rail md:h-screen md:w-[264px]" />}>
               <Sidebar />
             </Suspense>
-            <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 md:px-8 md:py-8">{children}</main>
+            <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+              {children}
+            </main>
           </div>
         </StreamProvider>
       </body>

@@ -11,7 +11,14 @@ const KEEP = 250;
 const SPEEDS = { slow: 3000, normal: 1600, fast: 700 } as const;
 export type Speed = keyof typeof SPEEDS;
 
-interface Totals { analysed: number; high: number; review: number; normal: number; volume: number; flaggedVolume: number }
+interface Totals {
+  analysed: number;
+  high: number;
+  review: number;
+  normal: number;
+  volume: number;
+  flaggedVolume: number;
+}
 
 interface StreamState {
   txs: ScoredTransaction[];
@@ -34,7 +41,7 @@ const ZERO: Totals = { analysed: 0, high: 0, review: 0, normal: 0, volume: 0, fl
 export function StreamProvider({ children }: { children: ReactNode }) {
   const [txs, setTxs] = useState<ScoredTransaction[]>([]);
   const [totals, setTotals] = useState<Totals>(ZERO);
-  const [running, setRunning] = useState(true);
+  const [running, setRunningState] = useState(true);
   const [speed, setSpeed] = useState<Speed>("normal");
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -47,7 +54,12 @@ export function StreamProvider({ children }: { children: ReactNode }) {
   const add = useCallback(async (input: TransactionInput, at = new Date()) => {
     const score = await api.scoreTransaction(input);
     seq.current += 1;
-    const tx: ScoredTransaction = { ...input, id: score.transaction_id ?? `TX-${String(100000 + seq.current)}`, timestamp: at.toISOString(), score };
+    const tx: ScoredTransaction = {
+      ...input,
+      id: score.transaction_id ?? `TX-${String(100000 + seq.current)}`,
+      timestamp: at.toISOString(),
+      score,
+    };
     setTxs((prev) => [tx, ...prev].slice(0, KEEP));
     setTotals((t) => ({
       analysed: t.analysed + 1,
@@ -60,47 +72,82 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     return tx;
   }, []);
 
+  const backfill = useCallback(async () => {
+    if (!sim.current) sim.current = createSimulator(2026);
+    const now = Date.now();
+    try {
+      for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000));
+      setError(null);
+      setReady(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Scoring service unavailable");
+      setRunningState(false);
+    }
+  }, [add]);
+
   // Backfill a short history on first load so no screen starts empty.
   useEffect(() => {
     if (sim.current) return;
-    sim.current = createSimulator(2026);
-    const now = Date.now();
-    (async () => {
-      try {
-        for (let i = 30; i > 0; i--) await add(sim.current!(), new Date(now - i * 4000));
-        setReady(true);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Scoring service unavailable");
-        setRunning(false);
+    void backfill();
+  }, [backfill]);
+
+  const setRunning = useCallback(
+    (v: boolean) => {
+      setRunningState(v);
+      if (v && !ready) {
+        void backfill();
       }
-    })();
-  }, [add]);
+    },
+    [ready, backfill],
+  );
 
   useEffect(() => {
     if (!running || !ready) return;
     const id = setInterval(async () => {
       if (busy.current || !sim.current) return;
       busy.current = true;
-      try { await add(sim.current()); setError(null); }
-      catch (e) { setError(e instanceof Error ? e.message : "Scoring service unavailable"); setRunning(false); }
-      finally { busy.current = false; }
+      try {
+        await add(sim.current());
+        setError(null);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Scoring service unavailable");
+        setRunningState(false);
+      } finally {
+        busy.current = false;
+      }
     }, SPEEDS[speed]);
     return () => clearInterval(id);
   }, [running, ready, speed, add]);
 
   const review = useCallback((id: string, decision: ReviewDecision) => {
     setTxs((prev) => prev.map((t) => (t.id === id ? { ...t, review: { decision, at: new Date().toISOString() } } : t)));
-    api.reviewTransaction(id, decision).catch((e) => setError(`Decision not saved: ${e instanceof Error ? e.message : "API error"}`));
+    api
+      .reviewTransaction(id, decision)
+      .catch((e) => setError(`Decision not saved: ${e instanceof Error ? e.message : "API error"}`));
   }, []);
 
   const countAssessment = useCallback((kind: "profile" | "business") => {
-    if (kind === "profile") setProfiles((n) => n + 1); else setBusinesses((n) => n + 1);
+    if (kind === "profile") setProfiles((n) => n + 1);
+    else setBusinesses((n) => n + 1);
   }, []);
 
-  const value = useMemo<StreamState>(() => ({
-    txs, totals, running, speed, error, setRunning, setSpeed, review, submit: (t) => add(t),
-    profilesAssessed, businessesAssessed, countAssessment,
-  }), [txs, totals, running, speed, error, review, add, profilesAssessed, businessesAssessed, countAssessment]);
+  const value = useMemo<StreamState>(
+    () => ({
+      txs,
+      totals,
+      running,
+      speed,
+      error,
+      setRunning,
+      setSpeed,
+      review,
+      submit: (t) => add(t),
+      profilesAssessed,
+      businessesAssessed,
+      countAssessment,
+    }),
+    [txs, totals, running, speed, error, setRunning, review, add, profilesAssessed, businessesAssessed, countAssessment],
+  );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
