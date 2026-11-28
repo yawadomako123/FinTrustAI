@@ -45,7 +45,7 @@ def load_banksim(nrows=None):
     if not hits:
         return None
     df = pd.read_csv(hits[0], nrows=nrows, quotechar="'")
-    for c in df.select_dtypes("object"):
+    for c in [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c])]:
         df[c] = df[c].str.strip("'")
     df = df.rename(columns={"fraud": "y"})
     df = df.sort_values("step", kind="stable")
