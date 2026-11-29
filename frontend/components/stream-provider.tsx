@@ -67,6 +67,21 @@ export function StreamProvider({ children }: { children: ReactNode }) {
   const seq = useRef(0);
   const busy = useRef(false);
   const saved = useRef(new Set<string>()); // ids the API stored (only those can have a decision saved)
+  // When the API can't be reached the stream keeps going and retries with growing pauses (2 s, 4 s, ... 30 s)
+  // instead of stopping: on free hosting the API restarts after each deploy and sleeps when idle.
+  const failures = useRef(0);
+  const retryAt = useRef(0);
+  const noteFailure = useCallback((e: unknown) => {
+    failures.current += 1;
+    retryAt.current = Date.now() + Math.min(30_000, 2_000 * 2 ** (failures.current - 1));
+    const why = e instanceof Error ? (e.name === "TimeoutError" ? "no answer in time" : e.message) : "unreachable";
+    setError(`${why}; retrying automatically (attempt ${failures.current})`);
+  }, []);
+  const noteSuccess = useCallback(() => {
+    if (failures.current) setError(null);
+    failures.current = 0;
+    retryAt.current = 0;
+  }, []);
 
   // save=false for the simulated feed: it is scored by the real engine but not written to the database.
   const add = useCallback(async (input: TransactionInput, at = new Date(), actual?: boolean, save = true) => {
@@ -115,17 +130,17 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     try {
       for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000), undefined, false);
-      setError(null);
+      noteSuccess();
       setReady(true);
     } catch (e) {
       if (e instanceof Error && e.message === "stale") {
         setReady(true);
         return;
       }
-      setError(e instanceof Error ? e.message : "Scoring service unavailable");
-      setRunningState(false);
+      noteFailure(e);
+      setReady(true); // the live loop below keeps retrying until the API answers
     }
-  }, [add]);
+  }, [add, noteFailure, noteSuccess]);
 
   // Backfill a short simulated history on first load so no screen starts empty.
   useEffect(() => {
@@ -177,7 +192,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     if (!running || !ready) return;
     if (mode === "replay" && replay.status !== "ready") return;
     const id = setInterval(async () => {
-      if (busy.current) return;
+      if (busy.current || Date.now() < retryAt.current) return;
       busy.current = true;
       try {
         if (mode === "replay") {
@@ -187,25 +202,22 @@ export function StreamProvider({ children }: { children: ReactNode }) {
             setRunningState(false);
             return;
           }
-          replayIdx.current += 1;
           const { is_fraud, ...input } = row;
           await add(input, new Date(), is_fraud);
+          replayIdx.current += 1; // only after it was scored, so a failed row is retried, not skipped
           setReplay((r) => ({ ...r, position: replayIdx.current }));
         } else if (sim.current) {
           await add(sim.current(), new Date(), undefined, false);
         }
-        setError(null);
+        noteSuccess();
       } catch (e) {
-        if (!(e instanceof Error && e.message === "stale")) {
-          setError(e instanceof Error ? e.message : "Scoring service unavailable");
-          setRunningState(false);
-        }
+        if (!(e instanceof Error && e.message === "stale")) noteFailure(e);
       } finally {
         busy.current = false;
       }
     }, SPEEDS[speed]);
     return () => clearInterval(id);
-  }, [running, ready, speed, add, mode, replay.status]);
+  }, [running, ready, speed, add, mode, replay.status, noteFailure, noteSuccess]);
 
   const review = useCallback((id: string, decision: ReviewDecision) => {
     setTxs((prev) => prev.map((t) => (t.id === id ? { ...t, review: { decision, at: new Date().toISOString() } } : t)));

@@ -158,8 +158,8 @@ export default function MonitorPage() {
       {error && (
         <div className="mb-4">
           <Notice tone="warn">
-            The scoring API at <code className="font-mono text-ink">{API_HOST}</code> did not respond ({error}). A free hosted API
-            sleeps when idle and takes about a minute to wake up; locally, start it on port 8000. Then click <b>Resume stream</b>.
+            Reconnecting to the scoring API at <code className="font-mono text-ink">{API_HOST}</code> ({error}). The stream
+            carries on by itself once it answers; a free hosted API can take about a minute to wake up.
           </Notice>
         </div>
       )}

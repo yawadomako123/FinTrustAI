@@ -26,7 +26,10 @@ export const adminToken = {
 export class AuthError extends Error {}
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  // Time limit so a request that hangs (e.g. while the free API restarts) can't freeze the stream.
+  // 70 s covers a sleeping free API waking up.
   const res = await fetch(`${BASE}${path}`, {
+    signal: AbortSignal.timeout(70_000),
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
@@ -47,7 +50,9 @@ export const api = {
     ? call<{ status: string; model_version: string; threshold_review: number; threshold_high: number }>("/api/health")
     : delay({ status: "ok", model_version: "demo", threshold_review: 0.3, threshold_high: 0.7 })),
   scoreTransaction: (t: TransactionInput, save = true) =>
-    BASE ? call<FraudScore>(`/api/fraud/score${save ? "" : "?save=false"}`, post(t)) : delay(scoreTransaction(t), 60),
+    BASE
+      ? call<FraudScore>(`/api/fraud/score${save ? "" : "?save=false"}`, { ...post(t), signal: AbortSignal.timeout(20_000) })
+      : delay(scoreTransaction(t), 60),
   countries: () => (BASE ? call<CountryContext[]>("/api/access/countries") : delay(COUNTRIES, 100)),
   assessAccess: (p: AccessProfileInput) => (BASE ? call<AccessAssessment>("/api/access/assess", post(p)) : delay(assessAccess(p), 400)),
   assessEfficiency: (i: EfficiencyInput) => (BASE ? call<EfficiencyAssessment>("/api/business/efficiency-assess", post(i)) : delay(assessEfficiency(i), 400)),
