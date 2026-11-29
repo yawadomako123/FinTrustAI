@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Activity, AlertOctagon, ArrowRight, Banknote, Check, Clock, Pause, Play, Search, X } from "lucide-react";
 import { useStream, type FeedMode, type Speed } from "@/components/stream-provider";
 import { ReplayScorecard } from "@/components/replay-scorecard";
+import { API_HOST } from "@/lib/api";
 import { TransactionDrawer } from "@/components/transaction-drawer";
 import { ScoreForm } from "@/components/score-form";
 import { Button, Card, Notice, PageHeader, RiskBadge, Stat, fieldCls } from "@/components/ui";
@@ -157,8 +158,8 @@ export default function MonitorPage() {
       {error && (
         <div className="mb-4">
           <Notice tone="warn">
-            The scoring service did not respond ({error}). The stream is paused; start the API on{" "}
-            <code className="font-mono text-ink">localhost:8000</code> and click <b>Resume stream</b>.
+            The scoring API at <code className="font-mono text-ink">{API_HOST}</code> did not respond ({error}). A free hosted API
+            sleeps when idle and takes about a minute to wake up; locally, start it on port 8000. Then click <b>Resume stream</b>.
           </Notice>
         </div>
       )}

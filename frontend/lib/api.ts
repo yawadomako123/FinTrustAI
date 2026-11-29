@@ -13,6 +13,7 @@ import { PLACEHOLDER_METRICS } from "./mock/metrics";
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 export const API_MODE: "live" | "demo" = BASE ? "live" : "demo";
 export const API_BASE = BASE ?? "";
+export const API_HOST = BASE ? new URL(BASE).host : "";
 
 // Admin token for managing connected apps, needed only when the API sets FINTRUST_ADMIN_TOKEN.
 // Kept for this browser tab only.

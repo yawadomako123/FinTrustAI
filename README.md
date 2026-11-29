@@ -3,6 +3,9 @@
 Explainable fraud monitoring, financial-access context and business resource-efficiency readiness:
 a hackathon prototype built on synthetic data.
 
+**Live demo:** https://fin-trust-ai-silk.vercel.app · API: https://fintrust-api-cvk8.onrender.com/docs
+(free hosting: the API sleeps when idle, so the first load can take about a minute).
+
 | Folder | What | Stack |
 |---|---|---|
 | [`frontend/`](frontend/) | Web app: Overview, Transaction Monitor, Assess a Profile, Business Efficiency, Model Performance, Red Team, Integrations | Next.js 16, TypeScript, Tailwind 4, Recharts |

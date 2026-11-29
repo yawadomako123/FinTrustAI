@@ -20,7 +20,7 @@ import { ScoreStrip } from "@/components/score-strip";
 import { TransactionDrawer } from "@/components/transaction-drawer";
 import { Button, Card, Meter, Notice, PageHeader, RiskBadge, Stat } from "@/components/ui";
 import { compactMoney, pct, time, typeLabel } from "@/lib/format";
-import { API_MODE, api } from "@/lib/api";
+import { API_HOST, API_MODE, api } from "@/lib/api";
 import type { CountryContext } from "@/lib/types";
 
 const MODULES = [
@@ -83,7 +83,7 @@ export default function OverviewPage() {
               {running ? "Telemetry Live" : "Stream Paused"}
             </span>
             <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-mono text-[11px] text-muted">
-              {API_MODE === "live" ? "API · localhost:8000" : "Demo · Local Rules"}
+              {API_MODE === "live" ? `API · ${API_HOST}` : "Demo · Local Rules"}
             </span>
           </>
         }
@@ -117,7 +117,8 @@ export default function OverviewPage() {
       {error && (
         <div className="mb-5">
           <Notice tone="warn">
-            Backend API did not respond ({error}). Start FastAPI on <code className="font-mono text-ink">localhost:8000</code> and click <b>Resume stream</b>.
+            The scoring API at <code className="font-mono text-ink">{API_HOST}</code> did not respond ({error}). A free hosted API
+            sleeps when idle and takes about a minute to wake up; locally, start it on port 8000. Then click <b>Resume stream</b>.
           </Notice>
         </div>
       )}

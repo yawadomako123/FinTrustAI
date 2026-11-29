@@ -1,5 +1,9 @@
 # Put FinTrust online (free, about 15 minutes)
 
+**Current deployment:** web app https://fin-trust-ai-silk.vercel.app (Vercel project `fin-trust-ai`),
+API https://fintrust-api-cvk8.onrender.com (Render service `fintrust-api`, blueprint `fintrust`).
+Note: `fin-trust-ai.vercel.app` (without `-silk`) is someone else's site, not ours.
+
 The API goes on **Render**, the web app on **Vercel**. Both deploy straight from the GitHub repo,
 so nothing is installed locally. Whoever owns the GitHub repo should do this, since both services
 need access to it.

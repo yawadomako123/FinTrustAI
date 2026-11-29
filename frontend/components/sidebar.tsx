@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Activity, BarChart3, Gauge, Leaf, Plug, Radio, ShieldCheck, Swords, UserRoundSearch, type LucideIcon } from "lucide-react";
-import { API_MODE, api } from "@/lib/api";
+import { API_HOST, API_MODE, api } from "@/lib/api";
 import { useStream } from "./stream-provider";
 
 const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: LucideIcon }[] }[] = [
@@ -158,7 +158,7 @@ export function Sidebar() {
           )}
           {API_MODE === "live" && health.state === "offline" && (
             <div className="mt-2 rounded-md bg-bad-soft/60 px-2 py-1 text-[11px] text-bad">
-              Waiting for localhost:8000
+              Waiting for {API_HOST} (it may be waking up)
             </div>
           )}
 
