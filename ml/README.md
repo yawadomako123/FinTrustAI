@@ -77,11 +77,18 @@ the scripts. This checks the code runs; the fake data's metrics mean nothing.
 
 ## Dataset record
 
-| Dataset | Licence / terms (copy from its page) | Downloaded | By |
-|---|---|---|---|
-| PaySim | | | |
-| ULB Credit Card | | | |
-| BankSim | | | |
-| IEEE-CIS | Kaggle competition rules | | |
-| Global Findex | | | |
-| IMF FAS | | | |
+Licences checked on each dataset's page on 29 Nov 2026. All training ran on Kaggle (data attached as
+notebook inputs, never downloaded into this repo); the replay sample is the only data file committed.
+
+| Dataset | Licence / terms | Used | Accessed | How we use it |
+|---|---|---|---|---|
+| PaySim (`ealaxi/paysim1`) | CC BY-SA 4.0 | Yes | 28 Nov 2026 | Main fraud model; 2,000 held-out rows committed as `backend/data/paysim_replay.json` (with attribution) |
+| ULB Credit Card (`mlg-ulb/creditcardfraud`) | ODbL 1.0 (database), DbCL 1.0 (contents) | Yes | 28 Nov 2026 | Benchmark report only |
+| BankSim (`ealaxi/banksim1`) | CC BY-NC-SA 4.0 (**non-commercial**) | Yes | 28 Nov 2026 | Benchmark report only; would need replacing for any commercial use |
+| IBM AML (`ealtman2019/ibm-transactions-for-anti-money-laundering-aml`) | CDLA-Sharing 1.0 | Yes | 28 Nov 2026 | Network (laundering) model trained on HI-Small, tested on LI-Small |
+| Global Findex (World Bank API) | World Bank open data, CC BY 4.0 | Yes | 28 Nov 2026 | Country context on Overview and Assess; `backend/data/findex.json` |
+| IEEE-CIS | Kaggle competition rules | No | — | Not used |
+| IMF FAS | IMF terms | No | — | Planned only |
+
+Preprocessing for each is in its training script in `ml/src/` (`train_paysim.py`, `benchmarks.py`,
+`train_aml.py`, `fetch_findex.py`), and the data checks each script ran are saved in `ml/reports/`.

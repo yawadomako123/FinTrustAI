@@ -2,6 +2,19 @@
 
 What to show the judges, in order, and what to say. Numbers come from [RESULTS.md](RESULTS.md).
 
+## 3-minute version (the build plan's target)
+
+| Time | Page | Do | Say |
+|---|---|---|---|
+| 0:00–0:20 | Overview | Point at the live chart | "Mobile-money scams drain accounts in minutes. FinTrust checks every payment and tells a reviewer, in plain words, which look like fraud and why." |
+| 0:20–1:05 | Transaction Monitor | Replay real test data → Turbo | "Real test payments the model never saw. The ✓ and ✗ are the true answers. On 50,000 unseen payments it caught 98.9% of fraud with zero false alarms." |
+| 1:05–1:40 | Drawer | Click a High risk row | "Every alert says why, what to check, and recommends hold, review or allow. A person decides; nothing is blocked automatically." |
+| 1:40–2:20 | Red Team | Run attack suite | "Scammers try tricks like leaving 10% behind. The model alone caught 2 of 7; with account-behaviour checks, 7 of 7, with no false alarms on genuine customers." |
+| 2:20–2:45 | Integrations | Show Activity / Webhooks | "A wallet or bank plugs in with an API key and gets a signed alert back the moment something looks wrong." |
+| 2:45–3:00 | Assess / Business | One click each | "The same platform shows financial-access context from World Bank Global Findex and a business resource-efficiency profile, both clearly labelled as decision support." |
+
+The longer version below has more detail for each step and the answers to likely questions.
+
 ## Before you start (5 minutes before)
 
 - [ ] Open https://fin-trust-ai-silk.vercel.app and check the sidebar says **API Connected**. If it is the online version, open it
