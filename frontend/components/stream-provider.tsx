@@ -66,10 +66,13 @@ export function StreamProvider({ children }: { children: ReactNode }) {
   const generation = useRef(0); // bumps on every reset so late results from the old feed are dropped
   const seq = useRef(0);
   const busy = useRef(false);
+  const saved = useRef(new Set<string>()); // ids the API stored (only those can have a decision saved)
 
-  const add = useCallback(async (input: TransactionInput, at = new Date(), actual?: boolean) => {
+  // save=false for the simulated feed: it is scored by the real engine but not written to the database.
+  const add = useCallback(async (input: TransactionInput, at = new Date(), actual?: boolean, save = true) => {
     const gen = generation.current;
-    const score = await api.scoreTransaction(input); // the true label is never sent to the model
+    const score = await api.scoreTransaction(input, save); // the true label is never sent to the model
+    if (score.transaction_id) saved.current.add(score.transaction_id);
     if (gen !== generation.current) throw new Error("stale");
     seq.current += 1;
     const tx: ScoredTransaction = { ...input, id: score.transaction_id ?? `TX-${String(100000 + seq.current)}`, timestamp: at.toISOString(), score, actual_fraud: actual };
@@ -111,7 +114,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     if (!sim.current) sim.current = createSimulator(2026);
     const now = Date.now();
     try {
-      for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000));
+      for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000), undefined, false);
       setError(null);
       setReady(true);
     } catch (e) {
@@ -189,7 +192,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
           await add(input, new Date(), is_fraud);
           setReplay((r) => ({ ...r, position: replayIdx.current }));
         } else if (sim.current) {
-          await add(sim.current());
+          await add(sim.current(), new Date(), undefined, false);
         }
         setError(null);
       } catch (e) {
@@ -206,6 +209,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
 
   const review = useCallback((id: string, decision: ReviewDecision) => {
     setTxs((prev) => prev.map((t) => (t.id === id ? { ...t, review: { decision, at: new Date().toISOString() } } : t)));
+    if (!saved.current.has(id)) return; // simulated payment: the decision stays in this browser only
     api
       .reviewTransaction(id, decision)
       .catch((e) => setError(`Decision not saved: ${e instanceof Error ? e.message : "API error"}`));

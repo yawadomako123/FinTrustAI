@@ -197,3 +197,14 @@ def test_redteam_runs_and_has_no_false_alarms(client, monkeypatch):
     assert s["attacks"] >= 5 and s["controls"] >= 3
     assert s["engine_flagged"] >= s["model_flagged"]
     assert s["engine_false_alarms"] == 0
+
+
+def test_score_without_saving_writes_nothing(client):
+    """The dashboard's simulated feed is scored by the real engine but not stored."""
+    r = client.post("/api/fraud/score?save=false", json=EMPTYING)
+    assert r.status_code == 200
+    assert r.json()["risk_band"] == "high" and r.json()["transaction_id"] is None
+    assert client.get("/api/transactions").json() == []
+    assert client.get("/api/overview").json()["transactions_analysed"] == 0
+    saved = client.post("/api/fraud/score", json=EMPTYING).json()
+    assert [t["id"] for t in client.get("/api/transactions").json()] == [saved["transaction_id"]]

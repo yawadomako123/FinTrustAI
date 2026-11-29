@@ -46,7 +46,8 @@ export const api = {
   health: () => (BASE
     ? call<{ status: string; model_version: string; threshold_review: number; threshold_high: number }>("/api/health")
     : delay({ status: "ok", model_version: "demo", threshold_review: 0.3, threshold_high: 0.7 })),
-  scoreTransaction: (t: TransactionInput) => (BASE ? call<FraudScore>("/api/fraud/score", post(t)) : delay(scoreTransaction(t), 60)),
+  scoreTransaction: (t: TransactionInput, save = true) =>
+    BASE ? call<FraudScore>(`/api/fraud/score${save ? "" : "?save=false"}`, post(t)) : delay(scoreTransaction(t), 60),
   countries: () => (BASE ? call<CountryContext[]>("/api/access/countries") : delay(COUNTRIES, 100)),
   assessAccess: (p: AccessProfileInput) => (BASE ? call<AccessAssessment>("/api/access/assess", post(p)) : delay(assessAccess(p), 400)),
   assessEfficiency: (i: EfficiencyInput) => (BASE ? call<EfficiencyAssessment>("/api/business/efficiency-assess", post(i)) : delay(assessEfficiency(i), 400)),

@@ -77,9 +77,11 @@ def overview():
 
 # ---------- Fraud ----------
 @app.post("/api/fraud/score", response_model=FraudScore)
-def score_transaction(t: TransactionInput):
+def score_transaction(t: TransactionInput, save: bool = Query(True, description="false = score only, don't store (the dashboard's simulated feed)")):
     """Scores with the full engine: ML model + behaviour profile of the sender and recipient."""
     result = engine.assess(t)
+    if not save:
+        return result  # no transaction_id: nothing was written
     payload = {**t.model_dump(mode="json"), "reference": result.reference}
     result.transaction_id = database.save_scored(payload, result.probability, result.risk_band, result.model_version)
     if result.risk_band != "normal":
