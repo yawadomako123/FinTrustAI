@@ -140,10 +140,10 @@ Then open **Integrations** in the dashboard: the payments, open alerts and webho
 
 ## Known limits (prototype)
 
-- Storage is SQLite. On Render's free plan the disk is temporary, so **connected apps, keys and
-  history reset when the service restarts or redeploys**: create the demo app shortly before a demo.
-  For real use, move to PostgreSQL or attach a persistent disk.
-- Behaviour history and rate-limit counters live in memory (one server). Several servers would
-  need a shared store such as Redis.
+- Connected apps, keys, transactions, outcomes and webhook logs are stored in PostgreSQL on the hosted
+  API and survive restarts. The hosted database is on Render's free plan (expires 29 Dec 2026, no backups).
+- **Behaviour history** (each account's recent transfers, devices, recipients) and rate-limit counters
+  live in memory: after the API restarts, the behaviour checks start learning each account again.
+  Several servers would also need a shared store such as Redis.
 - The dashboard's own endpoints (`/api/...`, the review buttons) have no login yet. Put the
   dashboard behind your organisation's sign-in before real use.

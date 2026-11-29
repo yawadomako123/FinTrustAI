@@ -4,7 +4,7 @@ What to show the judges, in order, and what to say. Numbers come from [RESULTS.m
 
 ## Before you start (5 minutes before)
 
-- [ ] Open the app and check the sidebar says **API Connected**. If it is the online version, open it
+- [ ] Open https://fin-trust-ai-silk.vercel.app and check the sidebar says **API Connected**. If it is the online version, open it
       a few minutes early: the free API host sleeps when idle and takes about a minute to wake up.
 - [ ] Open **Transaction Monitor**, switch to **Replay real test data**, then switch back to
       **Simulated feed**, so you know replay loads.
@@ -53,7 +53,20 @@ Point at the result: **model alone caught 2 of 7, the full engine caught 7 of 7,
 5 genuine customers was flagged.** Click a row (e.g. *Split into 5 small transfers*) to show which
 behaviour check fired.
 
-## 5. Beyond fraud (30 s)
+## 5. Other apps can plug in (30 s, Integrations page)
+
+Open **Integrations** (enter the admin token if asked; get it from a teammate, never show it on screen).
+Pick the demo app and show the **Activity** and **Webhooks** tabs.
+
+> "A wallet or bank connects with an API key. Every payment is checked before the money moves, and
+> FinTrust pushes a signed alert back the moment something looks wrong. When the customer later
+> confirms fraud, that label comes back too, so the model keeps learning."
+
+Set up before the demo: connect an app with the built-in test receiver and run
+`python integrations/examples/wallet_simulator.py --base-url https://fintrust-api-cvk8.onrender.com`
+with its key, so the tabs already have traffic. (Data now persists, so this can be done the day before.)
+
+## 6. Beyond fraud (30 s)
 
 - **Model Performance**: honest numbers, including the real credit-card benchmark (harder than
   PaySim) and the money-laundering network model trained on IBM AML.

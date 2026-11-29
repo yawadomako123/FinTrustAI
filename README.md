@@ -9,7 +9,7 @@ a hackathon prototype built on synthetic data.
 | Folder | What | Stack |
 |---|---|---|
 | [`frontend/`](frontend/) | Web app: Overview, Transaction Monitor, Assess a Profile, Business Efficiency, Model Performance, Red Team, Integrations | Next.js 16, TypeScript, Tailwind 4, Recharts |
-| [`backend/`](backend/) | API: fraud scoring, review decisions, access and efficiency assessments, metrics, and the **Integration API** (`/v1`) other apps call | FastAPI, SQLite, scikit-learn |
+| [`backend/`](backend/) | API: fraud scoring, review decisions, access and efficiency assessments, metrics, and the **Integration API** (`/v1`) other apps call | FastAPI, PostgreSQL (SQLite locally), scikit-learn |
 | [`integrations/`](integrations/) | Python and JavaScript clients, a wallet simulator and a webhook receiver for apps connecting to FinTrust | standard library only |
 | [`ml/`](ml/) | Training and evaluation (PaySim, IBM AML, benchmarks) that writes `backend/models/`; runs on Kaggle | pandas, scikit-learn, XGBoost |
 
@@ -49,7 +49,7 @@ See [`backend/README.md`](backend/README.md) for how the trained model and Finde
 without code changes.
 
 **How to check the models yourself** (replay, red team, unseen-data test on Kaggle, automated tests):
-see [`docs/TESTING.md`](docs/TESTING.md). Latest results on unseen transactions: [`docs/RESULTS.md`](docs/RESULTS.md). Demo script: [`docs/DEMO.md`](docs/DEMO.md). Put it online: [`docs/DEPLOY.md`](docs/DEPLOY.md). Connect another app: [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
+see [`docs/TESTING.md`](docs/TESTING.md). Latest results on unseen transactions: [`docs/RESULTS.md`](docs/RESULTS.md). Demo script: [`docs/DEMO.md`](docs/DEMO.md). Put it online: [`docs/DEPLOY.md`](docs/DEPLOY.md). Connect another app: [`docs/INTEGRATION.md`](docs/INTEGRATION.md). **What to do next: [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md).**
 
 ## Working together without merge conflicts
 
