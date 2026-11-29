@@ -30,3 +30,4 @@ databases:
     plan: free
     databaseName: fintrust
     user: fintrust
+    ipAllowList: []  # no access from the internet: only services inside Render (the API) can connect
