@@ -145,5 +145,7 @@ Then open **Integrations** in the dashboard: the payments, open alerts and webho
 - **Behaviour history** (each account's recent transfers, devices, recipients) and rate-limit counters
   live in memory: after the API restarts, the behaviour checks start learning each account again.
   Several servers would also need a shared store such as Redis.
-- The dashboard's own endpoints (`/api/...`, the review buttons) have no login yet. Put the
-  dashboard behind your organisation's sign-in before real use.
+- The workspace (your transactions, stats, decisions, connected systems) is protected by one shared
+  admin token. Real use needs per-person sign-in and roles (reviewer, admin) through your organisation's
+  identity provider. The sandbox, Test on your data, Red Team and Model Performance are open to anyone
+  with the link and never store anything.

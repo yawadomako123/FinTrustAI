@@ -2,17 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Activity, BarChart3, Gauge, Leaf, Plug, Radio, ShieldCheck, Swords, UserRoundSearch, type LucideIcon } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Activity, BarChart3, Compass, FileSpreadsheet, Gauge, Leaf, Plug, Radio, ShieldCheck, Swords, UserRoundSearch, type LucideIcon } from "lucide-react";
 import { API_HOST, API_MODE, api } from "@/lib/api";
 import { useStream } from "./stream-provider";
+import { useWorkspace } from "./workspace-provider";
 
 const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: LucideIcon }[] }[] = [
   {
-    label: "Fraud Ops",
+    label: "Begin",
+    items: [{ href: "/", label: "Set up", icon: Compass }],
+  },
+  {
+    label: "Your workspace",
     items: [
-      { href: "/", label: "Overview", icon: Gauge },
+      { href: "/overview", label: "Overview", icon: Gauge },
       { href: "/monitor", label: "Transaction Monitor", icon: Activity },
+      { href: "/evaluate", label: "Test on your data", icon: FileSpreadsheet },
+      { href: "/integrations", label: "Integrations", icon: Plug },
     ],
   },
   {
@@ -23,15 +30,11 @@ const NAV_GROUPS: { label: string; items: { href: string; label: string; icon: L
     ],
   },
   {
-    label: "Validation",
+    label: "Proof & sandbox",
     items: [
       { href: "/performance", label: "Model Performance", icon: BarChart3 },
       { href: "/redteam", label: "Red Team", icon: Swords },
     ],
-  },
-  {
-    label: "Connect",
-    items: [{ href: "/integrations", label: "Integrations", icon: Plug }],
   },
 ];
 
@@ -39,8 +42,11 @@ export const NAV = NAV_GROUPS.flatMap((g) => g.items);
 
 export function Sidebar() {
   const path = usePathname();
-  const { totals, txs, running } = useStream();
-  const pending = txs.filter((t) => t.score.risk_band === "high" && !t.review).length;
+  const { running } = useStream();
+  const { stats } = useWorkspace();
+  // Only after hydration: the sidebar can hydrate after the workspace data has already arrived.
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const pending = hydrated ? stats?.open_alerts ?? 0 : 0; // the bank's own alerts waiting for a decision
   const [health, setHealth] = useState<{ state: "checking" | "ok" | "offline"; version?: string }>({
     state: API_MODE === "live" ? "checking" : "ok",
     version: API_MODE === "demo" ? "demo-rules" : undefined,
@@ -163,8 +169,8 @@ export function Sidebar() {
           )}
 
           <div className="mt-2.5 flex items-center justify-between border-t border-line/80 pt-2.5 text-[11.5px] text-muted">
-            <span>Session scored</span>
-            <span className="tabular font-semibold text-ink">{totals.analysed.toLocaleString()}</span>
+            <span>Payments scored</span>
+            <span className="tabular font-semibold text-ink">{hydrated ? (stats?.scored ?? 0).toLocaleString() : "—"}</span>
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-muted/80">
             Synthetic prototype. Flags are recommendations only; no real accounts are impacted.

@@ -1,7 +1,7 @@
 import type {
   AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
-  AppTransaction, ConnectedApp, FraudScore, ModelMetrics, NewAppSecrets, NotifyOn, OtherModels, ReceivedWebhook,
-  RedTeamRun, ReplaySet, ReviewDecision, TransactionInput, WebhookDelivery,
+  AppTransaction, ConnectedApp, EvalResult, EvalRow, FraudScore, ModelMetrics, NewAppSecrets, NotifyOn, OtherModels, ReceivedWebhook,
+  RedTeamRun, ReplaySet, ReviewDecision, TransactionInput, WebhookDelivery, WorkspaceStats, WorkspaceTransaction,
 } from "./types";
 import { scoreTransaction } from "./mock/scoring";
 import { assessAccess, assessEfficiency } from "./mock/assess";
@@ -34,7 +34,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
-    if (res.status === 401 && path.startsWith("/api/integrations")) throw new AuthError("Admin token required");
+    if (res.status === 401 && !path.startsWith("/v1")) throw new AuthError("Admin token required");
     let detail = `${res.status} ${res.statusText}`;
     try { const j = await res.json(); if (j?.detail) detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {}
     throw new Error(detail);
@@ -49,15 +49,22 @@ export const api = {
   health: () => (BASE
     ? call<{ status: string; model_version: string; threshold_review: number; threshold_high: number }>("/api/health")
     : delay({ status: "ok", model_version: "demo", threshold_review: 0.3, threshold_high: 0.7 })),
-  scoreTransaction: (t: TransactionInput, save = true) =>
+  /** Sandbox scoring: the real engine, nothing stored. */
+  scoreTransaction: (t: TransactionInput) =>
     BASE
-      ? call<FraudScore>(`/api/fraud/score${save ? "" : "?save=false"}`, { ...post(t), signal: AbortSignal.timeout(20_000) })
+      ? call<FraudScore>("/api/fraud/score", { ...post(t), signal: AbortSignal.timeout(20_000) })
       : delay(scoreTransaction(t), 60),
   countries: () => (BASE ? call<CountryContext[]>("/api/access/countries") : delay(COUNTRIES, 100)),
   assessAccess: (p: AccessProfileInput) => (BASE ? call<AccessAssessment>("/api/access/assess", post(p)) : delay(assessAccess(p), 400)),
   assessEfficiency: (i: EfficiencyInput) => (BASE ? call<EfficiencyAssessment>("/api/business/efficiency-assess", post(i)) : delay(assessEfficiency(i), 400)),
+  /** A decision on one of the bank's own transactions (tells the system that sent it, by webhook). */
   reviewTransaction: (id: string, decision: ReviewDecision) =>
-    BASE ? call<unknown>(`/api/transactions/${encodeURIComponent(id)}/review`, post({ decision })) : delay(null, 50),
+    BASE ? call<unknown>(`/api/transactions/${encodeURIComponent(id)}/review`, { ...post({ decision }), headers: adminHeaders() }) : delay(null, 50),
+  /** Test on your data: scores rows in order with one behaviour history per session. Stores nothing. */
+  evaluateBatch: (sessionId: string, transactions: EvalRow[]) => {
+    if (!BASE) return Promise.reject(new Error("Testing on your data needs the FinTrust API (set NEXT_PUBLIC_API_URL)."));
+    return call<EvalResult[]>("/api/evaluate/batch", { ...post({ session_id: sessionId, transactions }), signal: AbortSignal.timeout(120_000) });
+  },
   replay: () => {
     if (!BASE) return Promise.reject(new Error("Replay needs the FinTrust API (set NEXT_PUBLIC_API_URL) because it scores real data with the trained model."));
     return call<ReplaySet>("/api/replay");
@@ -83,11 +90,18 @@ export const api = {
     deliveries: (id: string) => admin<WebhookDelivery[]>(`/apps/${id}/deliveries`),
     received: (id: string) => admin<ReceivedWebhook[]>(`/apps/${id}/received`),
     transactions: (id: string) => admin<AppTransaction[]>(`/apps/${id}/transactions?limit=50`),
+    workspaceTransactions: (limit = 150) => admin<WorkspaceTransaction[]>(`/transactions?limit=${limit}`),
+    stats: () => admin<WorkspaceStats>("/stats"),
+    clearData: () => admin<{ deleted_transactions: number }>("/clear-data", post({ confirm: "DELETE" })),
   },
 };
 
-function admin<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!BASE) return Promise.reject(new Error("Integrations need the FinTrust API (set NEXT_PUBLIC_API_URL)."));
+function adminHeaders(): Record<string, string> {
   const token = adminToken.get();
-  return call<T>(`/api/integrations${path}`, { ...init, headers: token ? { "X-Admin-Token": token } : {} });
+  return token ? { "X-Admin-Token": token } : {};
+}
+
+function admin<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!BASE) return Promise.reject(new Error("The workspace needs the FinTrust API (set NEXT_PUBLIC_API_URL)."));
+  return call<T>(`/api/integrations${path}`, { ...init, headers: adminHeaders() });
 }

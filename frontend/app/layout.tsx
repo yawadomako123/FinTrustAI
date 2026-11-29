@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { StreamProvider } from "@/components/stream-provider";
+import { WorkspaceProvider } from "@/components/workspace-provider";
 import { Sidebar } from "@/components/sidebar";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}>
       <body className="min-h-full selection:bg-brand/25 selection:text-ink">
         <StreamProvider>
+          <WorkspaceProvider>
           <div className="min-h-screen md:flex">
             <Suspense fallback={<div className="border-r border-line bg-rail md:h-screen md:w-[264px]" />}>
               <Sidebar />
@@ -26,6 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {children}
             </main>
           </div>
+          </WorkspaceProvider>
         </StreamProvider>
       </body>
     </html>

@@ -343,6 +343,32 @@ async def receive(app_id: str, request: Request):
     return {"received": True}
 
 
+@admin.get("/transactions")
+def workspace_transactions(limit: int = Query(100, ge=1, le=500), band: Optional[Literal["normal", "review", "high"]] = None):
+    """Recent transactions from every connected system, newest first (the Monitor's main view)."""
+    return store.workspace_transactions(limit, band)
+
+
+@admin.get("/stats")
+def workspace_stats():
+    """Counts for the Overview and the setup checklist."""
+    return store.workspace_stats()
+
+
+class ClearInput(BaseModel):
+    confirm: Literal["DELETE"]
+
+
+@admin.post("/clear-data")
+def clear_data(body: ClearInput):
+    """Deletes all scored transactions, decisions, outcomes and webhook logs (e.g. after testing).
+    Connected apps and their keys are kept. Cannot be undone."""
+    out = store.clear_transaction_data()
+    _profiles.clear()
+    database.audit("workspace.cleared", out)
+    return out
+
+
 @admin.get("/apps/{app_id}/received")
 def received(app_id: str):
     """What the built-in test receiver got for this app (newest first)."""

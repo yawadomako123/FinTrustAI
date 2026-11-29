@@ -4,13 +4,16 @@ What to show the judges, in order, and what to say. Numbers come from [RESULTS.m
 
 ## 3-minute version (the build plan's target)
 
+FinTrust is a product a bank's own team sets up: the home page is a **Set up** checklist, the Monitor shows
+the bank's own transactions, and our sample data lives in a clearly labelled **Sandbox**. Tell the story that way.
+
 | Time | Page | Do | Say |
 |---|---|---|---|
-| 0:00–0:20 | Overview | Point at the live chart | "Mobile-money scams drain accounts in minutes. FinTrust checks every payment and tells a reviewer, in plain words, which look like fraud and why." |
-| 0:20–1:05 | Transaction Monitor | Replay real test data → Turbo | "Real test payments the model never saw. The ✓ and ✗ are the true answers. On 50,000 unseen payments it caught 98.9% of fraud with zero false alarms." |
-| 1:05–1:40 | Drawer | Click a High risk row | "Every alert says why, what to check, and recommends hold, review or allow. A person decides; nothing is blocked automatically." |
-| 1:40–2:20 | Red Team | Run attack suite | "Scammers try tricks like leaving 10% behind. The model alone caught 2 of 7; with account-behaviour checks, 7 of 7, with no false alarms on genuine customers." |
-| 2:20–2:45 | Integrations | Show Activity / Webhooks | "A wallet or bank plugs in with an API key and gets a signed alert back the moment something looks wrong." |
+| 0:00–0:25 | Set up (home) | Point at the headline, then the checklist | "FinTrust is what a bank's team plugs into its payment systems. Connect a system, every payment is scored before the money moves, and your team decides. This checklist walks a developer through it in about 10 minutes." |
+| 0:25–1:05 | Test on your data | **Use our sample (2,000 labelled)** → **Score** | "Before trusting us, a bank tests us on its own history. This file has 150 known frauds. FinTrust caught 149 with zero false alarms, and nothing uploaded is stored." |
+| 1:05–1:40 | Transaction Monitor → Your transactions | Open a High risk row, click **Hold** | "Live payments from the bank's connected systems. Every alert says why and what to check; a person decides, and the bank's system is told instantly by a signed webhook." |
+| 1:40–2:20 | Red Team | **Run attack suite** | "Scammers try tricks like leaving 10% behind or splitting a theft. The model alone caught 2 of 7; with account-behaviour checks, 7 of 7, with no false alarms on genuine customers." |
+| 2:20–2:45 | Integrations | Show a connected system's Activity and Webhooks | "One API key per system, signed alerts back, and confirmed outcomes flow in to measure live accuracy and retrain." |
 | 2:45–3:00 | Assess / Business | One click each | "The same platform shows financial-access context from World Bank Global Findex and a business resource-efficiency profile, both clearly labelled as decision support." |
 
 The longer version below has more detail for each step and the answers to likely questions.
@@ -19,23 +22,24 @@ The longer version below has more detail for each step and the answers to likely
 
 - [ ] Open https://fin-trust-ai-silk.vercel.app and check the sidebar says **API Connected**. If it is the online version, open it
       a few minutes early: the free API host sleeps when idle and takes about a minute to wake up.
-- [ ] Open **Transaction Monitor**, switch to **Replay real test data**, then switch back to
-      **Simulated feed**, so you know replay loads.
+- [ ] Sign in to the workspace (admin token, kept off screen) and check **Transaction Monitor → Your
+      transactions** has traffic. If not, run `integrations/examples/wallet_simulator.py` with a key from Integrations.
+- [ ] Open **Test on your data** once so the API is warm.
 - [ ] Run the **Red Team** suite once so you know it works, then reload the page so it starts empty.
 - [ ] Close other tabs and notifications. Browser zoom at 100%, window full screen.
 
-## 1. The problem (20 s, Overview page)
+## 1. The problem (20 s, Set up page)
 
 > "Mobile money is how millions of people bank. Scammers drain accounts in minutes, and the people
 > hit hardest have the least protection. FinTrust watches every transaction and tells a reviewer,
 > in plain language, which ones look like fraud and why."
 
-Point at the live chart: every bar is a transaction scored as it arrives; the dashed lines are the
-review and hold cut-offs the trained model chose.
+Point at the headline results, then the setup checklist: this is what a bank's developer sees first.
 
 ## 2. It catches real fraud it has never seen (60 s, Transaction Monitor)
 
-1. Click **Replay real test data**, then **Turbo**.
+1. On Set up, under *Or explore with sample data*, click **Replay real fraud it never saw**. The Monitor's
+   Sandbox tab opens with the replay running; switch to **Turbo**. (Or use **Test on your data → Use our sample**.)
 2. While it runs:
    > "These are real test transactions from the PaySim dataset, from a time period the model never
    > trained on. The model doesn't see the answer; the Truth column shows it afterwards."

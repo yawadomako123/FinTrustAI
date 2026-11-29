@@ -56,6 +56,7 @@ export interface ScoredTransaction extends TransactionInput {
   score: FraudScore;
   review?: { decision: ReviewDecision; at: string };
   actual_fraud?: boolean; // replay mode only: the true label, used to mark the model right or wrong
+  app_name?: string; // workspace only: which connected system sent it
 }
 
 export interface ReplayTransaction extends TransactionInput { is_fraud: boolean }
@@ -250,3 +251,24 @@ export interface WebhookDelivery {
 }
 
 export interface ReceivedWebhook { at: string; signature_valid: boolean; type: string | null; event: unknown }
+
+// ---------- Workspace (the bank's own data) ----------
+export interface WorkspaceTransaction extends AppTransaction { app_id: string; app_name: string }
+
+export interface WorkspaceStats {
+  scored: number; high: number; review: number; open_alerts: number; decided: number;
+  confirmed_fraud: number; confirmed_genuine: number; apps: number; apps_with_webhook: number;
+}
+
+// ---------- Test on your data ----------
+export interface EvalRow extends TransactionInput { is_fraud?: boolean }
+export interface EvalResult {
+  reference: string | null;
+  probability: number;
+  model_probability: number | null;
+  behaviour_probability: number | null;
+  risk_band: RiskBand;
+  recommended_action: RecommendedAction;
+  top_reason: string | null;
+  signals: string[];
+}

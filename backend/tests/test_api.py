@@ -39,7 +39,7 @@ def test_score_flags_account_emptying_transfer(client):
     body = r.json()
     assert body["risk_band"] == "high"
     assert body["recommended_action"] == "hold"
-    assert body["transaction_id"].startswith("TX-")
+    assert body["transaction_id"] is None  # sandbox: nothing stored
     assert any(x["feature"] == "origin_emptied" for x in body["reasons"])
 
 
@@ -62,9 +62,16 @@ def test_score_rejects_missing_field(client):
     assert client.post("/api/fraud/score", json=bad).status_code == 422
 
 
+def _connected_app(client):
+    key = client.post("/api/integrations/apps", json={"name": "Bank core"}).json()["api_key"]
+    return {"Authorization": f"Bearer {key}"}
+
+
 def test_transactions_and_review_flow(client):
-    tx_id = client.post("/api/fraud/score", json=EMPTYING).json()["transaction_id"]
-    client.post("/api/fraud/score", json=SHOP)
+    """The bank's own transactions arrive through /v1 and appear in its workspace."""
+    h = _connected_app(client)
+    tx_id = client.post("/v1/score", json=EMPTYING, headers=h).json()["transaction_id"]
+    client.post("/v1/score", json=SHOP, headers=h)
     assert len(client.get("/api/transactions").json()) == 2
     assert len(client.get("/api/transactions?band=high").json()) == 1
     r = client.post(f"/api/transactions/{tx_id}/review", json={"decision": "held"})
@@ -165,7 +172,9 @@ def test_identity_fields_and_reference(client):
     body = client.post("/api/fraud/score", json={**SHOP, "name_origin": "C-ID1", "name_destination": "M-ID2", "reference": "MOMO-123",
                                                  "channel": "ussd", "device_id": "dev-1", "location": "Kumasi"}).json()
     assert body["reference"] == "MOMO-123"
-    stored = client.get(f"/api/transactions/{body['transaction_id']}").json()["transaction"]
+    h = _connected_app(client)
+    tx_id = client.post("/v1/score", json={**SHOP, "reference": "MOMO-124", "channel": "ussd", "location": "Kumasi"}, headers=h).json()["transaction_id"]
+    stored = client.get(f"/api/transactions/{tx_id}").json()["transaction"]
     assert stored["location"] == "Kumasi" and stored["channel"] == "ussd"
     assert client.post("/api/fraud/score", json={**SHOP, "channel": "carrier-pigeon"}).status_code == 422
 
@@ -199,12 +208,56 @@ def test_redteam_runs_and_has_no_false_alarms(client, monkeypatch):
     assert s["engine_false_alarms"] == 0
 
 
-def test_score_without_saving_writes_nothing(client):
-    """The dashboard's simulated feed is scored by the real engine but not stored."""
-    r = client.post("/api/fraud/score?save=false", json=EMPTYING)
+def test_sandbox_scoring_never_stores(client):
+    """The dashboard's sandbox (sample feed, replay, manual checks) is scored by the real engine but not stored."""
+    r = client.post("/api/fraud/score", json=EMPTYING)
     assert r.status_code == 200
     assert r.json()["risk_band"] == "high" and r.json()["transaction_id"] is None
     assert client.get("/api/transactions").json() == []
     assert client.get("/api/overview").json()["transactions_analysed"] == 0
-    saved = client.post("/api/fraud/score", json=EMPTYING).json()
-    assert [t["id"] for t in client.get("/api/transactions").json()] == [saved["transaction_id"]]
+
+
+def test_workspace_data_needs_admin_token(client, monkeypatch):
+    monkeypatch.setenv("FINTRUST_ADMIN_TOKEN", "s3cret")
+    for path in ["/api/transactions", "/api/overview", "/api/integrations/transactions", "/api/integrations/stats"]:
+        assert client.get(path).status_code == 401, path
+        assert client.get(path, headers={"X-Admin-Token": "s3cret"}).status_code == 200, path
+    assert client.post("/api/transactions/TX-1/review", json={"decision": "held"}).status_code == 401
+    # sandbox tools stay open for visitors
+    assert client.post("/api/fraud/score", json=SHOP).status_code == 200
+    assert client.post("/api/evaluate/batch", json={"session_id": "sess-open-1", "transactions": [SHOP]}).status_code == 200
+
+
+def test_workspace_feed_stats_and_clear(client):
+    h = _connected_app(client)
+    client.post("/v1/score", json=EMPTYING, headers=h)
+    client.post("/v1/score", json=SHOP, headers=h)
+    feed = client.get("/api/integrations/transactions").json()
+    assert len(feed) == 2 and feed[0]["app_name"] == "Bank core" and feed[0]["transaction"]["amount"]
+    stats = client.get("/api/integrations/stats").json()
+    assert stats["scored"] == 2 and stats["high"] == 1 and stats["open_alerts"] == 1 and stats["apps"] == 1
+    assert client.post("/api/integrations/clear-data", json={"confirm": "yes"}).status_code == 422
+    out = client.post("/api/integrations/clear-data", json={"confirm": "DELETE"}).json()
+    assert out["deleted_transactions"] == 2
+    assert client.get("/api/integrations/transactions").json() == []
+    assert client.get("/api/integrations/stats").json()["apps"] == 1  # apps and keys are kept
+    assert client.get("/v1/me", headers=h).status_code == 200
+
+
+def test_evaluate_uses_history_within_a_file_and_stores_nothing(client):
+    """A theft split into pieces: later rows in the same file see the earlier ones as history."""
+    bal, rows = 500_000.0, []
+    for i in range(4):
+        piece = 110_000.0
+        rows.append({"transaction_type": "TRANSFER", "amount": piece, "step": 14, "old_balance_origin": bal,
+                     "new_balance_origin": bal - piece, "old_balance_destination": 1000 + i * piece,
+                     "new_balance_destination": 1000 + (i + 1) * piece, "name_origin": "C-EV", "name_destination": "C-EVMULE",
+                     "event_time": f"2026-11-20T14:{i * 5:02d}:00Z", "is_fraud": True, "reference": f"R{i}"})
+        bal -= piece
+    a = client.post("/api/evaluate/batch", json={"session_id": "session-abc", "transactions": rows[:2]}).json()
+    b = client.post("/api/evaluate/batch", json={"session_id": "session-abc", "transactions": rows[2:]}).json()
+    assert [x["reference"] for x in a + b] == ["R0", "R1", "R2", "R3"]
+    assert a[0]["risk_band"] == "normal" and b[-1]["risk_band"] != "normal"
+    assert client.get("/api/transactions").json() == []
+    fresh = client.post("/api/evaluate/batch", json={"session_id": "session-new", "transactions": rows[3:]}).json()
+    assert fresh[0]["probability"] < b[-1]["probability"]  # no history in a new session

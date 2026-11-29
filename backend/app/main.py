@@ -12,10 +12,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import database, integration, integration_store
+from . import database, evaluate, integration, integration_store
 from .schemas import (
     AccessAssessment, AccessProfileInput, CountryContext, EfficiencyAssessment, EfficiencyInput,
     FraudScore, ReviewInput, StoredTransaction, TransactionInput,
@@ -59,6 +59,11 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_origin_regex=ori
 app.include_router(integration.v1)
 app.include_router(integration.admin)
 app.include_router(integration.sink)
+app.include_router(evaluate.router)
+
+# The bank's own data (transactions sent by its systems, decisions, stats) needs the admin token
+# when FINTRUST_ADMIN_TOKEN is set. Sandbox tools (sample scoring, replay, red team, evaluate) stay open.
+workspace = [Depends(integration.require_admin)]
 
 
 @app.get("/api/health")
@@ -70,24 +75,17 @@ def health():
             "database": database.kind()}
 
 
-@app.get("/api/overview")
+@app.get("/api/overview", dependencies=workspace)
 def overview():
     return database.overview()
 
 
 # ---------- Fraud ----------
 @app.post("/api/fraud/score", response_model=FraudScore)
-def score_transaction(t: TransactionInput, save: bool = Query(True, description="false = score only, don't store (the dashboard's simulated feed)")):
-    """Scores with the full engine: ML model + behaviour profile of the sender and recipient."""
-    result = engine.assess(t)
-    if not save:
-        return result  # no transaction_id: nothing was written
-    payload = {**t.model_dump(mode="json"), "reference": result.reference}
-    result.transaction_id = database.save_scored(payload, result.probability, result.risk_band, result.model_version)
-    if result.risk_band != "normal":
-        database.audit("fraud.flagged", {"transaction_id": result.transaction_id, "reference": result.reference, "band": result.risk_band,
-                                         "model": result.model_version, "signals": [s.rule for s in result.signals]})
-    return result
+def score_transaction(t: TransactionInput):
+    """Sandbox: scores one transaction with the full engine (model + behaviour checks) and stores nothing.
+    A bank's real traffic goes through the Integration API (`/v1/score`, with an API key)."""
+    return engine.assess(t)
 
 
 @app.post("/api/redteam/run")
@@ -98,12 +96,12 @@ def redteam_run():
     return out
 
 
-@app.get("/api/transactions", response_model=list[StoredTransaction])
+@app.get("/api/transactions", response_model=list[StoredTransaction], dependencies=workspace)
 def list_transactions(limit: int = Query(50, ge=1, le=500), band: Optional[Literal["normal", "review", "high"]] = None):
     return database.list_transactions(limit, band)
 
 
-@app.get("/api/transactions/{transaction_id}", response_model=StoredTransaction)
+@app.get("/api/transactions/{transaction_id}", response_model=StoredTransaction, dependencies=workspace)
 def get_transaction(transaction_id: str):
     tx = database.get_transaction(transaction_id)
     if not tx:
@@ -111,7 +109,7 @@ def get_transaction(transaction_id: str):
     return tx
 
 
-@app.post("/api/transactions/{transaction_id}/review", response_model=StoredTransaction)
+@app.post("/api/transactions/{transaction_id}/review", response_model=StoredTransaction, dependencies=workspace)
 def review_transaction(transaction_id: str, body: ReviewInput, tasks: BackgroundTasks):
     if not database.get_transaction(transaction_id):
         raise HTTPException(404, "Transaction not found")

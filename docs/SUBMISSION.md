@@ -41,8 +41,9 @@ On 50,000 transactions the model never saw, it caught 98.9% of fraud with zero f
 attacked it with seven known evasion tricks, the model alone caught 2; with the behaviour layer, all 7,
 with no false alarms on genuine customers. We publish where it is weaker too.
 
-Wallets and banks can plug in through an API with keys, signed webhooks and outcome reporting, so
-confirmed fraud flows back as training data. The same platform shows country financial-access context
+FinTrust is built for a bank's own team: they connect their systems through an API (keys, signed webhooks,
+outcome reporting), watch their own transactions in a private workspace, and can first test the model on
+their own historical data by uploading a CSV, which is scored and never stored. The same platform shows country financial-access context
 from World Bank Global Findex and a transparent resource-efficiency readiness profile for small
 businesses, both clearly labelled as decision support, not credit or environmental ratings.
 
@@ -56,8 +57,8 @@ validation, test set used once.
 
 | A judge should be able to… | Where | Status |
 |---|---|---|
-| Understand the product within 30 seconds | Overview: headline, live chart, three module cards | ✓ |
-| Choose a demo scenario: individual, small business or transaction | Assess (Individual / Small business), Monitor (Score a transaction presets) | ✓ |
+| Understand the product within 30 seconds | **Set up** (the home page): one-line pitch, headline results, a self-ticking setup checklist for a bank's team, and sample-data shortcuts | ✓ |
+| Choose a demo scenario: individual, small business or transaction | Set up lists the sandbox scenarios; Assess (Individual / Small business); Monitor → Sandbox (Score a transaction presets); Test on your data (upload a CSV) | ✓ |
 | Submit a short profile or transaction | Assess, Business Efficiency, Monitor's scoring form | ✓ |
 | See a score with the main contributing factors | Transaction drawer, Assess and Business results | ✓ |
 | Watch sample transactions arrive | Transaction Monitor (simulated feed, or replay of real unseen test data) | ✓ |
@@ -95,6 +96,8 @@ Other checks from the plan:
 ## Before pressing submit
 
 - [ ] Fill in the team member names and roles in the submission form (not in the repo).
+- [ ] Give judges the workspace admin token in a **private** field of the form (or a judges-only note), so they can open Overview, Monitor → Your transactions and Integrations. Everything else works without it.
+- [ ] Make sure the workspace has traffic: connect a "Demo Wallet" and run `integrations/examples/wallet_simulator.py` against the live API.
 - [ ] Confirm the deadline and what the form asks for (video? slides? repository access?).
 - [ ] If a video is required: record the 3-minute demo on the live site (warm the API up first).
 - [ ] Open the live app once more and run Replay and Red Team.

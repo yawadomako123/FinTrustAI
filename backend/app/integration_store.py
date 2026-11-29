@@ -169,3 +169,48 @@ def log_delivery(app_id: str, event_id: str, event: str, tx_id: str | None, url:
 def list_deliveries(app_id: str, limit: int = 30) -> list[dict]:
     rows = q_all("SELECT * FROM webhook_deliveries WHERE app_id = ? ORDER BY id DESC LIMIT ?", (app_id, limit))
     return [{**r, "ok": bool(r["ok"])} for r in rows]
+
+
+# ---------- the whole workspace (all connected systems) ----------
+def workspace_transactions(limit: int = 100, band: str | None = None) -> list[dict]:
+    q = """
+        SELECT x.transaction_id, x.result, x.reference, x.app_id, a.name AS app_name, t.created_at, t.risk_band, t.payload,
+               d.decision, d.note, d.decided_at, o.outcome, o.reported_at
+        FROM app_transactions x JOIN scored_transactions t ON t.id = x.transaction_id
+        JOIN apps a ON a.id = x.app_id
+        LEFT JOIN review_decisions d ON d.transaction_id = t.id
+        LEFT JOIN outcomes o ON o.transaction_id = t.id"""
+    args: list = []
+    if band:
+        q += " WHERE t.risk_band = ?"
+        args.append(band)
+    q += " ORDER BY t.created_at DESC LIMIT ?"
+    args.append(limit)
+    return [{**_tx(r), "app_id": r["app_id"], "app_name": r["app_name"]} for r in q_all(q, args)]
+
+
+def workspace_stats() -> dict:
+    r = one("""
+        SELECT COUNT(t.id) AS scored,
+               SUM(CASE WHEN t.risk_band = 'high' THEN 1 ELSE 0 END) AS high,
+               SUM(CASE WHEN t.risk_band = 'review' THEN 1 ELSE 0 END) AS review,
+               SUM(CASE WHEN t.risk_band <> 'normal' AND d.decision IS NULL AND o.outcome IS NULL THEN 1 ELSE 0 END) AS open_alerts,
+               SUM(CASE WHEN d.decision IS NOT NULL THEN 1 ELSE 0 END) AS decided,
+               SUM(CASE WHEN o.outcome = 'fraud' THEN 1 ELSE 0 END) AS confirmed_fraud,
+               SUM(CASE WHEN o.outcome = 'genuine' THEN 1 ELSE 0 END) AS confirmed_genuine
+        FROM app_transactions x JOIN scored_transactions t ON t.id = x.transaction_id
+        LEFT JOIN review_decisions d ON d.transaction_id = t.id
+        LEFT JOIN outcomes o ON o.transaction_id = t.id""") or {}
+    apps = one("SELECT COUNT(*) AS n, SUM(CASE WHEN webhook_url IS NOT NULL THEN 1 ELSE 0 END) AS hooks "
+               "FROM apps WHERE revoked_at IS NULL") or {}
+    return {**{k: _n(r.get(k)) for k in ("scored", "high", "review", "open_alerts", "decided", "confirmed_fraud", "confirmed_genuine")},
+            "apps": _n(apps.get("n")), "apps_with_webhook": _n(apps.get("hooks"))}
+
+
+def clear_transaction_data() -> dict:
+    """Deletes every scored transaction, decision, outcome and webhook log. Connected apps and keys stay."""
+    before = workspace_stats()["scored"]
+    total = _n((one("SELECT COUNT(*) AS n FROM scored_transactions") or {}).get("n"))
+    for table in ("webhook_deliveries", "outcomes", "review_decisions", "app_transactions", "scored_transactions"):
+        run(f"DELETE FROM {table}")
+    return {"deleted_transactions": total, "of_which_from_apps": before}

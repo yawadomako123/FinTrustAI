@@ -5,8 +5,9 @@ import { api } from "@/lib/api";
 import { createSimulator } from "@/lib/mock/simulator";
 import type { ReplayTransaction, ReviewDecision, ScoredTransaction, TransactionInput } from "@/lib/types";
 
-// Runs the transaction feed for the whole app, so the Overview and the Monitor
-// show the same numbers and the stream keeps going between screens.
+// The SANDBOX: sample data a visitor can play with, separate from the bank's own workspace
+// (components/workspace-provider.tsx). Every sandbox payment is scored by the real engine, but nothing
+// is stored and decisions stay in this browser. Nothing runs until the visitor starts a feed.
 // Two sources:
 //  - "simulated": our synthetic generator (always available)
 //  - "replay":    real PaySim test transactions the model never saw, with true labels,
@@ -33,6 +34,10 @@ interface StreamState {
   mode: FeedMode;
   replay: ReplayState;
   setMode: (m: FeedMode) => void;
+  /** Starts a feed because the visitor asked for it (nothing starts on page load). */
+  start: (m: FeedMode) => void;
+  /** True until the visitor has started any feed. */
+  idle: boolean;
   restart: () => void;
   setRunning: (v: boolean) => void;
   setSpeed: (s: Speed) => void;
@@ -51,7 +56,7 @@ const NO_REPLAY: ReplayState = { status: "idle", total: 0, position: 0, note: ""
 export function StreamProvider({ children }: { children: ReactNode }) {
   const [txs, setTxs] = useState<ScoredTransaction[]>([]);
   const [totals, setTotals] = useState<Totals>(ZERO);
-  const [running, setRunningState] = useState(true);
+  const [running, setRunningState] = useState(false); // nothing runs until the visitor chooses a feed
   const [speed, setSpeed] = useState<Speed>("normal");
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -66,7 +71,6 @@ export function StreamProvider({ children }: { children: ReactNode }) {
   const generation = useRef(0); // bumps on every reset so late results from the old feed are dropped
   const seq = useRef(0);
   const busy = useRef(false);
-  const saved = useRef(new Set<string>()); // ids the API stored (only those can have a decision saved)
   // When the API can't be reached the stream keeps going and retries with growing pauses (2 s, 4 s, ... 30 s)
   // instead of stopping: on free hosting the API restarts after each deploy and sleeps when idle.
   const failures = useRef(0);
@@ -83,11 +87,9 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     retryAt.current = 0;
   }, []);
 
-  // save=false for the simulated feed: it is scored by the real engine but not written to the database.
-  const add = useCallback(async (input: TransactionInput, at = new Date(), actual?: boolean, save = true) => {
+  const add = useCallback(async (input: TransactionInput, at = new Date(), actual?: boolean) => {
     const gen = generation.current;
-    const score = await api.scoreTransaction(input, save); // the true label is never sent to the model
-    if (score.transaction_id) saved.current.add(score.transaction_id);
+    const score = await api.scoreTransaction(input); // the true label is never sent to the model
     if (gen !== generation.current) throw new Error("stale");
     seq.current += 1;
     const tx: ScoredTransaction = { ...input, id: score.transaction_id ?? `TX-${String(100000 + seq.current)}`, timestamp: at.toISOString(), score, actual_fraud: actual };
@@ -129,7 +131,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
     if (!sim.current) sim.current = createSimulator(2026);
     const now = Date.now();
     try {
-      for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000), undefined, false);
+      for (let i = 30; i > 0; i--) await add(sim.current(), new Date(now - i * 4000));
       noteSuccess();
       setReady(true);
     } catch (e) {
@@ -141,12 +143,6 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       setReady(true); // the live loop below keeps retrying until the API answers
     }
   }, [add, noteFailure, noteSuccess]);
-
-  // Backfill a short simulated history on first load so no screen starts empty.
-  useEffect(() => {
-    if (sim.current) return;
-    void backfill();
-  }, [backfill]);
 
   // Resuming after the API was offline retries the backfill.
   const setRunning = useCallback(
@@ -188,6 +184,12 @@ export function StreamProvider({ children }: { children: ReactNode }) {
 
   const restart = useCallback(() => setMode(mode), [mode, setMode]);
 
+  // What the visitor's choice calls: start the simulated feed (with a short history first) or replay.
+  const start = useCallback((m: FeedMode) => {
+    if (m === "replay" || mode === "replay") return setMode(m);
+    setRunning(true); // simulated: the first start back-fills 30 transactions so charts aren't empty
+  }, [mode, setMode, setRunning]);
+
   useEffect(() => {
     if (!running || !ready) return;
     if (mode === "replay" && replay.status !== "ready") return;
@@ -207,7 +209,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
           replayIdx.current += 1; // only after it was scored, so a failed row is retried, not skipped
           setReplay((r) => ({ ...r, position: replayIdx.current }));
         } else if (sim.current) {
-          await add(sim.current(), new Date(), undefined, false);
+          await add(sim.current(), new Date());
         }
         noteSuccess();
       } catch (e) {
@@ -221,10 +223,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
 
   const review = useCallback((id: string, decision: ReviewDecision) => {
     setTxs((prev) => prev.map((t) => (t.id === id ? { ...t, review: { decision, at: new Date().toISOString() } } : t)));
-    if (!saved.current.has(id)) return; // simulated payment: the decision stays in this browser only
-    api
-      .reviewTransaction(id, decision)
-      .catch((e) => setError(`Decision not saved: ${e instanceof Error ? e.message : "API error"}`));
+    // sandbox: the decision stays in this browser only
   }, []);
 
   const countAssessment = useCallback((kind: "profile" | "business") => {
@@ -242,6 +241,8 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       mode,
       replay,
       setMode,
+      start,
+      idle: !running && totals.analysed === 0,
       restart,
       setRunning,
       setSpeed,
@@ -252,7 +253,7 @@ export function StreamProvider({ children }: { children: ReactNode }) {
       countAssessment,
       thresholds,
     }),
-    [txs, totals, running, speed, error, mode, replay, setMode, restart, setRunning, review, add, profilesAssessed, businessesAssessed, countAssessment, thresholds],
+    [txs, totals, running, speed, error, mode, replay, setMode, start, restart, setRunning, review, add, profilesAssessed, businessesAssessed, countAssessment, thresholds],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

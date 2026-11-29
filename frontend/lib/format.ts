@@ -11,3 +11,6 @@ export const typeLabel = (t: string) =>
 
 export const time = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+// Set by "Test on your data" after a run, read by the Set up checklist (this browser only).
+export const EVALUATED_KEY = "fintrust-evaluated";
