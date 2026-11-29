@@ -261,3 +261,28 @@ def test_evaluate_uses_history_within_a_file_and_stores_nothing(client):
     assert client.get("/api/transactions").json() == []
     fresh = client.post("/api/evaluate/batch", json={"session_id": "session-new", "transactions": rows[3:]}).json()
     assert fresh[0]["probability"] < b[-1]["probability"]  # no history in a new session
+
+
+def test_batch_engine_matches_one_by_one(monkeypatch):
+    """assess_many (used by Test on your data) must give exactly the scores assess gives row by row."""
+    import json as _json
+    from pathlib import Path
+    from app.schemas import TransactionInput
+    from app.services import engine, fraud, network
+    from app.services.behaviour import ProfileStore
+    root = Path(__file__).resolve().parents[1]
+    replay = root / "data" / "paysim_replay.json"
+    if not (root / "models" / "model.joblib").exists() or not replay.exists():
+        pytest.skip("trained model or replay sample not present")
+    monkeypatch.setattr(fraud, "MODEL_DIR", root / "models")
+    monkeypatch.setattr(fraud, "_model", fraud._model)
+    monkeypatch.setattr(network, "_model", network._model)
+    fraud.load_model()
+    network.load()
+    rows = _json.loads(replay.read_text(encoding="utf-8"))["transactions"][:300]
+    ts = [TransactionInput(**{k: v for k, v in r.items() if k != "is_fraud"}) for r in rows]
+    one_by_one = [engine.assess(t, store=s) for s in [ProfileStore()] for t in ts]
+    batched = engine.assess_many(ts, ProfileStore())
+    assert [r.risk_band for r in batched] == [r.risk_band for r in one_by_one]
+    assert all(abs(a.probability - b.probability) < 1e-9 for a, b in zip(batched, one_by_one))
+    assert [[s.rule for s in r.signals] for r in batched] == [[s.rule for s in r.signals] for r in one_by_one]

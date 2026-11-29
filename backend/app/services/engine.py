@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
+from typing import Optional
+
+import pandas as pd
 
 from ..schemas import FraudScore, ScoreReason, Signal, TransactionInput
 from . import fraud, network
 from .behaviour import OUTGOING, ProfileStore, combine, features, money_flow, rules
+from .network_features import NETWORK_FEATURES
 
 STORE = ProfileStore()  # live profiles for the running API (in memory)
 
@@ -26,30 +30,29 @@ CHECKLIST = {
 }
 
 
-def assess(t: TransactionInput, store: ProfileStore = STORE, record: bool = True) -> FraudScore:
+def _when(t: TransactionInput) -> datetime:
     at = t.event_time or datetime.now(timezone.utc)
-    if at.tzinfo is None:
-        at = at.replace(tzinfo=timezone.utc)
+    return at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at
 
-    base = fraud.score(t)  # model layer, unchanged
-    signals = rules(t, features(t, at, store))
 
-    # Network layer: the AML model reads the account network (who paid whom, when) built so far.
-    network_p = None
+def _network_inputs(t: TransactionInput, at: datetime, store: ProfileStore) -> Optional[dict]:
+    """Network features for this payment, or None when the network model should stay silent."""
     flow = money_flow(t)
-    nm = network.loaded()
-    if nm and flow and t.transaction_type in OUTGOING:
-        nf = store.ledger.features(flow[0], flow[1], t.amount, at)
-        # The network model judges HISTORY. With no history on either side it is guessing outside what it
-        # learned (measured: 86 of 99 firings on brand-new senders were genuine customers), so it stays silent.
-        if nf["s_out_prior"] + nf["s_in_prior"] >= 1 or nf["r_in_prior"] >= 2:
-            network_p = network.predict(nf)
-        if network_p is not None and network_p >= nm.threshold_review:
-            strong = network_p >= nm.threshold_high
-            signals.append(Signal(rule="network_model", weight=0.85 if strong else 0.5,
-                                  label=f"Network model ({network_p:.0%}): this money movement looks like laundering / mule activity "
-                                        f"(learned from IBM AML)"))
+    if not (network.loaded() and flow and t.transaction_type in OUTGOING):
+        return None
+    nf = store.ledger.features(flow[0], flow[1], t.amount, at)
+    # The network model judges HISTORY. With no history on either side it is guessing outside what it
+    # learned (measured: 86 of 99 firings on brand-new senders were genuine customers), so it stays silent.
+    return nf if nf["s_out_prior"] + nf["s_in_prior"] >= 1 or nf["r_in_prior"] >= 2 else None
 
+
+def _combine(t: TransactionInput, base: FraudScore, signals: list[Signal], network_p: Optional[float]) -> FraudScore:
+    nm = network.loaded()
+    if nm and network_p is not None and network_p >= nm.threshold_review:
+        strong = network_p >= nm.threshold_high
+        signals = signals + [Signal(rule="network_model", weight=0.85 if strong else 0.5,
+                                    label=f"Network model ({network_p:.0%}): this money movement looks like laundering / mule activity "
+                                          f"(learned from IBM AML)")]
     behaviour_p = combine([s.weight for s in signals]) if signals else 0.0
     final = min(0.995, combine([base.probability, behaviour_p]))
     review_at, high_at = fraud.thresholds()
@@ -58,8 +61,6 @@ def assess(t: TransactionInput, store: ProfileStore = STORE, record: bool = True
     reasons = [ScoreReason(feature=s.rule, label=s.label, direction="raises", weight=s.weight, source="behaviour") for s in signals]
     reasons += base.reasons
     checklist = [CHECKLIST[s.rule] for s in signals if s.rule in CHECKLIST] + base.reviewer_checklist
-    if record:
-        store.record(t, at)
 
     return base.model_copy(update={
         "reference": t.reference or "REF-" + uuid.uuid4().hex[:12].upper(),
@@ -73,3 +74,37 @@ def assess(t: TransactionInput, store: ProfileStore = STORE, record: bool = True
         "reasons": reasons,
         "reviewer_checklist": list(dict.fromkeys(checklist)),
     })
+
+
+def assess(t: TransactionInput, store: ProfileStore = STORE, record: bool = True) -> FraudScore:
+    at = _when(t)
+    base = fraud.score(t)  # model layer, unchanged
+    signals = rules(t, features(t, at, store))
+    nf = _network_inputs(t, at, store)
+    network_p = network.predict(nf) if nf is not None else None
+    if record:
+        store.record(t, at)
+    return _combine(t, base, signals, network_p)
+
+
+def assess_many(ts: list[TransactionInput], store: ProfileStore) -> list[FraudScore]:
+    """Same result as calling assess() on each transaction in order, but both models run once per batch
+    instead of once per row (about 20x faster on a small server). Used by "Test on your data"."""
+    probs = fraud.predict_many(ts)
+    staged = []
+    for i, t in enumerate(ts):
+        at = _when(t)
+        base = fraud.score(t, probs[i] if probs is not None else None)
+        signals = rules(t, features(t, at, store))
+        nf = _network_inputs(t, at, store)
+        store.record(t, at)  # later rows see this one as history, exactly as in assess()
+        staged.append((t, base, signals, nf))
+
+    network_ps: dict[int, float] = {}
+    nm = network.loaded()
+    wanted = [i for i, (_, _, _, nf) in enumerate(staged) if nf is not None]
+    if nm and wanted:
+        X = pd.DataFrame([[staged[i][3][f] for f in NETWORK_FEATURES] for i in wanted], columns=NETWORK_FEATURES)
+        for i, p in zip(wanted, nm.model.predict_proba(X)[:, 1]):
+            network_ps[i] = float(p)
+    return [_combine(t, base, signals, network_ps.get(i)) for i, (t, base, signals, _) in enumerate(staged)]

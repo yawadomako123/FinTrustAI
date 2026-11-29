@@ -118,14 +118,29 @@ def _checklist(t: TransactionInput, feats: set[str]) -> list[str]:
     return items or ["No action needed; spot-check only."]
 
 
-def score(t: TransactionInput) -> FraudScore:
+def predict_many(ts: list[TransactionInput]) -> Optional[list[float]]:
+    """Model probabilities for many transactions in ONE predict call (much faster than one by one,
+    especially on a small server). None when no trained model is loaded."""
+    if _model is None or not ts:
+        return None
+    import pandas as pd
+
+    from .features import API_TO_PAYSIM, build_features
+
+    frame = pd.DataFrame([{API_TO_PAYSIM[k]: t.model_dump()[k] for k in API_TO_PAYSIM} for t in ts])
+    return [float(p) for p in _model.model.predict_proba(build_features(frame))[:, 1]]
+
+
+def score(t: TransactionInput, probability: Optional[float] = None) -> FraudScore:
+    """`probability`: the model's output if already computed in a batch (see predict_many)."""
     parts = _pattern_checks(t)
 
     if _model is not None:
-        from .features import api_row_to_frame, build_features
+        if probability is None:
+            from .features import api_row_to_frame, build_features
 
-        X = build_features(api_row_to_frame(t.model_dump()))
-        probability = float(_model.model.predict_proba(X)[0, 1])
+            X = build_features(api_row_to_frame(t.model_dump()))
+            probability = float(_model.model.predict_proba(X)[0, 1])
         review_at, high_at = _model.threshold_review, _model.threshold_high
     else:
         z = -3.6 + sum(w for _, _, w in parts)

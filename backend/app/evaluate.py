@@ -65,10 +65,9 @@ class EvalResult(BaseModel):
 def evaluate_batch(body: EvalBatch):
     """Scores up to 500 rows in order with the full engine. Stores nothing."""
     store = _store(body.session_id)
+    ts = [TransactionInput(**row.model_dump(exclude={"is_fraud"})) for row in body.transactions]
     out = []
-    for row in body.transactions:
-        t = TransactionInput(**row.model_dump(exclude={"is_fraud"}))
-        r = engine.assess(t, store=store)
+    for t, r in zip(ts, engine.assess_many(ts, store)):  # models run once per batch, history row by row
         top = next((x.label for x in r.reasons if x.direction == "raises"), None)
         out.append(EvalResult(reference=t.reference, probability=r.probability, model_probability=r.model_probability,
                               behaviour_probability=r.behaviour_probability, risk_band=r.risk_band,
