@@ -35,8 +35,9 @@ async def lifespan(_: FastAPI):
     integration_store.ensure_schema()
     fraud.load_model()  # loaded once, not per request
     network.load()
-    database.audit("api.start", {"model_version": fraud.model_version()})
+    database.audit("api.start", {"model_version": fraud.model_version(), "database": database.kind()})
     yield
+    database.close()
 
 
 app = FastAPI(
@@ -65,7 +66,8 @@ def health():
     review, high = fraud.thresholds()
     return {"status": "ok", "model_version": fraud.model_version(), "model_loaded": fraud._model is not None,
             "threshold_review": review, "threshold_high": high,
-            "network_model": network.loaded().version if network.loaded() else None}
+            "network_model": network.loaded().version if network.loaded() else None,
+            "database": database.kind()}
 
 
 @app.get("/api/overview")

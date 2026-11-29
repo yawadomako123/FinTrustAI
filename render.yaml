@@ -19,3 +19,14 @@ services:
       # webhooks only to public https addresses (stops the server being used to reach internal networks)
       - key: FINTRUST_BLOCK_PRIVATE_WEBHOOKS
         value: "1"
+      # PostgreSQL below: transactions, decisions and connected apps survive restarts and redeploys
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fintrust-db
+          property: connectionString
+
+databases:
+  - name: fintrust-db
+    plan: free
+    databaseName: fintrust
+    user: fintrust
